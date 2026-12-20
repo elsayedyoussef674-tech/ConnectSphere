@@ -5,7 +5,7 @@ from django.utils import timezone
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.db.models import Q
-
+from django.views.decorators.http import require_POST
 from .models import Users
 
 
@@ -104,3 +104,14 @@ def login(request):
         )
 
     return render(request, "accounts/login.html")
+
+# 3) Logout
+@require_POST
+def logout(request):
+
+    # Clear user session
+    request.session.flush()
+
+    messages.success(request, "You have logged out successfully.")
+
+    return redirect("login")
