@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>ConnectSphere | Register</title>
+
+    <style>
+      .error {
+        color: red;
+        font-size: 14px;
+        margin-top: 5px;
+      }
+
+      .success {
+        color: green;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Join ConnectSphere</h1>
+    <p>Create your account and connect with people.</p>
+
+    {% if messages %} {% for message in messages %}
+    <p class="success">{{ message }}</p>
+    {% endfor %} {% endif %}
+
+    <form method="POST">
+      {% csrf_token %}
+
+      <!-- Username -->
+      <label>Username</label>
+
+      <input
+        type="text"
+        name="username"
+        value="{{ username|default:'' }}"
+        required
+      />
+
+      {% if errors.username %}
+      <p class="error">{{ errors.username }}</p>
+      {% endif %}
+
+      <!-- Email -->
+      <label>Email</label>
+
+      <input
+        type="email"
+        name="email"
+        value="{{ email|default:'' }}"
+        required
+      />
+
+      {% if errors.email %}
+      <p class="error">{{ errors.email }}</p>
+      {% endif %}
+
+      <!-- Password -->
+      <label>Password</label>
+
+      <input type="password" name="password" required />
+
+      {% if errors.password %}
+      <p class="error">{{ errors.password }}</p>
+      {% endif %}
+
+      <!-- Confirm Password -->
+      <label>Confirm Password</label>
+
+      <input type="password" name="confirm_password" required />
+
+      {% if errors.confirm_password %}
+      <p class="error">{{ errors.confirm_password }}</p>
+      {% endif %}
+
+      <button type="submit">Create Account</button>
+    </form>
+  </body>
+</html>
