@@ -1,14 +1,15 @@
 from django.shortcuts import render, redirect
 from django.contrib import messages
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from .models import Users
 
 
-# 1)Register
+# 1) Register
 def register(request):
 
     if request.method == "POST":
@@ -62,6 +63,44 @@ def register(request):
 
         messages.success(request, "Account created successfully. You can now login.")
 
-        return redirect("register")
+        return redirect("login")
 
     return render(request, "accounts/register.html")
+
+
+# 2) Login
+def login(request):
+
+    if request.method == "POST":
+
+        identifier = request.POST.get("identifier", "").strip()
+        password = request.POST.get("password", "")
+
+        # Find user by username or email
+        user = Users.objects.filter(
+            Q(username__iexact=identifier) |
+            Q(email__iexact=identifier)
+        ).first()
+
+        # Check user credentials
+        if user and check_password(password, user.password_hash):
+
+            # Start user session
+            request.session.flush()
+            request.session["user_id"] = user.user_id
+
+            messages.success(request, f"Welcome back, {user.username}!")
+
+            # Temporary redirect until Feed is implemented
+            return redirect("login")
+
+        return render(
+            request,
+            "accounts/login.html",
+            {
+                "error": "Invalid username/email or password.",
+                "identifier": identifier,
+            },
+        )
+
+    return render(request, "accounts/login.html")

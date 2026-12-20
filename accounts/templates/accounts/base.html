@@ -1,0 +1,40 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}ConnectSphere{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'core/style.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+    {% block navbar %}
+    <header class="topbar">
+        <div class="topbar-container">
+            <a href="#" class="brand">
+                <span class="brand-icon">C</span>
+                <span>ConnectSphere</span>
+            </a>
+
+            <nav class="nav-links">
+                {% block nav_links %}{% endblock %}
+            </nav>
+        </div>
+    </header>
+    {% endblock %}
+
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

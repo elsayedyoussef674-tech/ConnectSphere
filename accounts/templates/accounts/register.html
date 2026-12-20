@@ -1,82 +1,120 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+{% extends "accounts/base.html" %}
 
-    <title>ConnectSphere | Register</title>
+{% block title %}Create Account | ConnectSphere{% endblock %}
 
-    <style>
-      .error {
-        color: red;
-        font-size: 14px;
-        margin-top: 5px;
-      }
+{% block body_class %}auth-page{% endblock %}
 
-      .success {
-        color: green;
-      }
-    </style>
-  </head>
+{% block content %}
 
-  <body>
-    <h1>Join ConnectSphere</h1>
-    <p>Create your account and connect with people.</p>
+<div class="auth-container">
 
-    {% if messages %} {% for message in messages %}
-    <p class="success">{{ message }}</p>
-    {% endfor %} {% endif %}
+    <div class="card auth-card">
 
-    <form method="POST">
-      {% csrf_token %}
+        <div class="auth-header">
+            <h1>Join ConnectSphere</h1>
+            <p>Create your account and connect with people.</p>
+        </div>
 
-      <!-- Username -->
-      <label>Username</label>
+        <!-- Success Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="success">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
 
-      <input
-        type="text"
-        name="username"
-        value="{{ username|default:'' }}"
-        required
-      />
+        <form method="POST">
+            {% csrf_token %}
 
-      {% if errors.username %}
-      <p class="error">{{ errors.username }}</p>
-      {% endif %}
+            <!-- Username -->
+            <div class="form-group">
+                <label for="username">Username</label>
 
-      <!-- Email -->
-      <label>Email</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    class="form-control"
+                    placeholder="Choose a username"
+                    value="{{ username|default:'' }}"
+                    required
+                >
 
-      <input
-        type="email"
-        name="email"
-        value="{{ email|default:'' }}"
-        required
-      />
+                {% if errors.username %}
+                    <p class="error">{{ errors.username }}</p>
+                {% endif %}
+            </div>
 
-      {% if errors.email %}
-      <p class="error">{{ errors.email }}</p>
-      {% endif %}
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email">Email Address</label>
 
-      <!-- Password -->
-      <label>Password</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="form-control"
+                    placeholder="Enter your email"
+                    value="{{ email|default:'' }}"
+                    required
+                >
 
-      <input type="password" name="password" required />
+                {% if errors.email %}
+                    <p class="error">{{ errors.email }}</p>
+                {% endif %}
+            </div>
 
-      {% if errors.password %}
-      <p class="error">{{ errors.password }}</p>
-      {% endif %}
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password">Password</label>
 
-      <!-- Confirm Password -->
-      <label>Confirm Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                    placeholder="Create a password"
+                    required
+                >
 
-      <input type="password" name="confirm_password" required />
+                {% if errors.password %}
+                    <p class="error">{{ errors.password }}</p>
+                {% endif %}
+            </div>
 
-      {% if errors.confirm_password %}
-      <p class="error">{{ errors.confirm_password }}</p>
-      {% endif %}
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
 
-      <button type="submit">Create Account</button>
-    </form>
-  </body>
-</html>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    class="form-control"
+                    placeholder="Enter your password again"
+                    required
+                >
+
+                {% if errors.confirm_password %}
+                    <p class="error">{{ errors.confirm_password }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="btn btn-primary">
+                Create Account
+            </button>
+
+        </form>
+
+        <div class="auth-footer">
+            Already have an account?
+            <a href="#">Log in</a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
