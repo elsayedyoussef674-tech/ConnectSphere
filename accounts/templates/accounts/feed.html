@@ -1,0 +1,138 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Feed | ConnectSphere{% endblock %}
+{% block body_class %}feed-page{% endblock %}
+
+{% block nav_links %}
+    <a href="{% url 'feed' %}">Home</a>
+    <a href="#">Profile</a>
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="nav-logout">Log out</button>
+    </form>
+{% endblock %}
+
+{% block content %}
+<div class="feed-layout">
+
+    <aside class="feed-sidebar">
+        <section class="card profile-summary">
+            <div class="profile-avatar">
+                {% if current_user.photo_path %}
+                    <img src="{{ current_user.photo_path }}" alt="{{ current_user.username }}">
+                {% else %}
+                    {{ current_user.username|first|upper }}
+                {% endif %}
+            </div>
+            <h2>{{ current_user.username }}</h2>
+            <p class="muted">
+                {% if current_user.bio %}
+                    {{ current_user.bio }}
+                {% else %}
+                    Welcome to your ConnectSphere community.
+                {% endif %}
+            </p>
+            <span class="pill">Member</span>
+        </section>
+
+        <section class="card sidebar-card">
+            <h3>Discover</h3>
+            <a href="#">Find people</a>
+            <a href="#">Explore groups</a>
+        </section>
+    </aside>
+
+    <section class="feed-main">
+        <div class="feed-heading">
+            <div>
+                <h1>Your Feed</h1>
+                <p class="muted">See what your community is sharing.</p>
+            </div>
+        </div>
+
+        <div class="card composer-placeholder">
+            <div class="composer-avatar">
+                {{ current_user.username|first|upper }}
+            </div>
+            <div>
+                <h3>What's on your mind, {{ current_user.username }}?</h3>
+                <p class="muted">Post creation will be available here soon.</p>
+            </div>
+        </div>
+
+        {% for post in posts %}
+            <article class="card post-card">
+                <header class="post-header">
+                    <div class="post-author">
+                        <div class="post-avatar">
+                            {% if post.user.photo_path %}
+                                <img src="{{ post.user.photo_path }}" alt="{{ post.user.username }}">
+                            {% else %}
+                                {{ post.user.username|first|upper }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h3>{{ post.user.username }}</h3>
+                            <span class="post-date">{{ post.created_at|date:"M d, Y · g:i A" }}</span>
+                        </div>
+                    </div>
+
+                    {% if post.group %}
+                        <span class="pill">{{ post.group.group_name }}</span>
+                    {% endif %}
+                </header>
+
+                <div class="post-content">
+                    {{ post.content|linebreaksbr }}
+                </div>
+
+                {% if post.image_path %}
+                    <div class="post-image-wrapper">
+                        <img src="{{ post.image_path }}" alt="Post image" class="post-image">
+                    </div>
+                {% endif %}
+
+                <div class="post-stats">
+                    <span>{{ post.reaction_count }} reactions</span>
+                    <span>{{ post.comment_count }} comments</span>
+                </div>
+
+                <div class="post-actions">
+                    <span class="post-action">
+                        {% if post.my_reaction %}
+                            {{ post.my_reaction }}
+                        {% else %}
+                            Like
+                        {% endif %}
+                    </span>
+                    <span class="post-action">Comment</span>
+                </div>
+
+                {% if post.feed_comments %}
+                    <div class="comments-section">
+                        {% for comment in post.feed_comments %}
+                            <div class="comment">
+                                <div class="comment-avatar">
+                                    {{ comment.user.username|first|upper }}
+                                </div>
+                                <div class="comment-body">
+                                    <strong>{{ comment.user.username }}</strong>
+                                    <p>{{ comment.content|linebreaksbr }}</p>
+                                    <span class="comment-date">{{ comment.created_at|date:"M d, Y · g:i A" }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="card empty-feed">
+                <div class="empty-icon">✦</div>
+                <h2>Your feed is quiet for now</h2>
+                <p class="muted">When posts are shared, they will appear here.</p>
+            </div>
+        {% endfor %}
+    </section>
+
+</div>
+{% endblock %}
