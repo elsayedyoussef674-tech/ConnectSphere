@@ -4,9 +4,12 @@ from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import Q, Count, OuterRef, Subquery, IntegerField, Value, Prefetch
+from django.db.models.functions import Coalesce
 from django.views.decorators.http import require_POST
-from .models import Users
+
+from .models import Users, Posts, Comments, Reactions
+from .decorators import login_required
 
 
 # 1) Register
@@ -91,8 +94,7 @@ def login(request):
 
             messages.success(request, f"Welcome back, {user.username}!")
 
-            # Temporary redirect until Feed is implemented
-            return redirect("login")
+            return redirect("feed")
 
         return render(
             request,
@@ -105,6 +107,7 @@ def login(request):
 
     return render(request, "accounts/login.html")
 
+
 # 3) Logout
 @require_POST
 def logout(request):
@@ -115,3 +118,72 @@ def logout(request):
     messages.success(request, "You have logged out successfully.")
 
     return redirect("login")
+
+
+# 4) Feed
+@login_required
+def feed(request):
+
+    current_user = request.current_user
+
+    # Count reactions for each post
+    reaction_count_query = (
+        Reactions.objects
+        .filter(post_id=OuterRef("pk"))
+        .order_by()
+        .values("post_id")
+        .annotate(total=Count("*"))
+        .values("total")[:1]
+    )
+
+    # Count comments for each post
+    comment_count_query = (
+        Comments.objects
+        .filter(post_id=OuterRef("pk"))
+        .order_by()
+        .values("post_id")
+        .annotate(total=Count("*"))
+        .values("total")[:1]
+    )
+
+    # Get the current user's reaction for each post
+    my_reaction_query = (
+        Reactions.objects
+        .filter(
+            post_id=OuterRef("pk"),
+            user_id=current_user.user_id
+        )
+        .values("reaction_type")[:1]
+    )
+
+    posts = (
+        Posts.objects
+        .filter(Q(visibility="Public") | Q(user_id=current_user.user_id))
+        .select_related("user", "group")
+        .prefetch_related(
+            Prefetch(
+                "comments_set",
+                queryset=Comments.objects.select_related("user").order_by("created_at"),
+                to_attr="feed_comments"
+            )
+        )
+        .annotate(
+            reaction_count=Coalesce(
+                Subquery(reaction_count_query, output_field=IntegerField()),
+                Value(0)
+            ),
+            comment_count=Coalesce(
+                Subquery(comment_count_query, output_field=IntegerField()),
+                Value(0)
+            ),
+            my_reaction=Subquery(my_reaction_query)
+        )
+        .order_by("-created_at")
+    )
+
+    context = {
+        "current_user": current_user,
+        "posts": posts,
+    }
+
+    return render(request, "accounts/feed.html", context)
