@@ -187,3 +187,37 @@ def feed(request):
     }
 
     return render(request, "accounts/feed.html", context)
+
+@login_required
+def create_post(request):
+
+    if request.method == "POST":
+
+        content = request.POST.get("content", "").strip()
+        visibility = request.POST.get("visibility", "Public")
+
+        if not content:
+            return render(request, "accounts/create_post.html", {
+                "content": content,
+                "visibility": visibility,
+                "error": "Post content cannot be empty."
+            })
+
+        if visibility not in ["Public", "Friends Only"]:
+            visibility = "Public"
+
+        Posts.objects.create(
+            user_id=request.current_user.user_id,
+            content=content,
+            visibility=visibility,
+            created_at=timezone.now()
+        )
+
+        messages.success(request, "Your post has been published.")
+        return redirect("feed")
+
+    return render(request, "accounts/create_post.html", {
+        "content": "",
+        "visibility": "Public",
+        "error": None
+    })
