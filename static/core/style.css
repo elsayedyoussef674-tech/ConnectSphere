@@ -359,3 +359,306 @@ textarea.form-control {
         animation: none !important;
     }
 }
+
+/* =================================
+   Feed
+================================= */
+
+.feed-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.feed-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.profile-summary {
+    text-align: center;
+}
+
+.profile-avatar,
+.post-avatar,
+.composer-avatar,
+.comment-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--soft);
+    color: var(--primary);
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 700;
+}
+
+.profile-avatar {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 12px;
+    font-size: 28px;
+    overflow: hidden;
+}
+
+.profile-avatar img,
+.post-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-summary h2 {
+    font-size: 20px;
+    margin-bottom: 5px;
+}
+
+.profile-summary p {
+    font-size: 13px;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+
+.sidebar-card h3 {
+    font-size: 17px;
+    margin-bottom: 12px;
+}
+
+.sidebar-card a {
+    display: block;
+    padding: 9px 0;
+    color: var(--muted);
+    font-size: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.sidebar-card a:hover {
+    color: var(--primary);
+}
+
+.feed-main {
+    min-width: 0;
+}
+
+.feed-heading {
+    margin-bottom: 20px;
+}
+
+.feed-heading h1 {
+    font-size: 30px;
+    margin-bottom: 3px;
+}
+
+.feed-heading p {
+    font-size: 14px;
+}
+
+.composer-placeholder {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.composer-avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 18px;
+}
+
+.composer-placeholder h3 {
+    font-size: 16px;
+    margin-bottom: 3px;
+}
+
+.composer-placeholder p {
+    font-size: 13px;
+}
+
+.post-card {
+    margin-bottom: 20px;
+}
+
+.post-header,
+.post-author {
+    display: flex;
+    align-items: center;
+}
+
+.post-header {
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.post-author {
+    gap: 11px;
+    min-width: 0;
+}
+
+.post-avatar {
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    font-size: 17px;
+}
+
+.post-author h3 {
+    font-size: 16px;
+}
+
+.post-date,
+.comment-date {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.post-content {
+    margin: 18px 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.post-image-wrapper {
+    margin: 12px 0;
+}
+
+.post-image {
+    display: block;
+    width: 100%;
+    max-height: 480px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: var(--bg);
+}
+
+.post-stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    color: var(--muted);
+    font-size: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.post-actions {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0 2px;
+}
+
+.post-action {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--bg);
+}
+
+.comments-section {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+.comment {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 13px;
+}
+
+.comment:last-child {
+    margin-bottom: 0;
+}
+
+.comment-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+}
+
+.comment-body {
+    min-width: 0;
+    flex: 1;
+    padding: 8px 11px;
+    background: var(--bg);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.comment-body strong {
+    font-size: 13px;
+}
+
+.comment-body p {
+    font-size: 13px;
+    margin: 2px 0;
+}
+
+.empty-feed {
+    text-align: center;
+    padding: 48px 24px;
+}
+
+.empty-icon {
+    font-size: 34px;
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+
+.empty-feed h2 {
+    font-size: 21px;
+    margin-bottom: 5px;
+}
+
+.logout-form {
+    display: inline;
+}
+
+.nav-logout {
+    border: 0;
+    background: transparent;
+    color: #d8e8e8;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.nav-logout:hover {
+    color: white;
+}
+
+@media (max-width: 760px) {
+    .feed-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .feed-sidebar {
+        display: none;
+    }
+
+    .feed-heading h1 {
+        font-size: 26px;
+    }
+}
+
+@media (max-width: 480px) {
+    .post-card {
+        padding: 18px;
+    }
+
+    .post-header {
+        align-items: flex-start;
+    }
+
+    .composer-placeholder {
+        padding: 18px;
+    }
+}
