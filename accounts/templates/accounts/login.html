@@ -18,10 +18,6 @@
     <div class="error">{{ error }}</div>
     {% endif %}
 
-    <!-- Success Messages -->
-    {% if messages %} {% for message in messages %}
-    <div class="success">{{ message }}</div>
-    {% endfor %} {% endif %}
 
     <form method="POST">
       {% csrf_token %}

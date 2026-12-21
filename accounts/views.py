@@ -81,8 +81,7 @@ def login(request):
 
         # Find user by username or email
         user = Users.objects.filter(
-            Q(username__iexact=identifier) |
-            Q(email__iexact=identifier)
+            Q(username__iexact=identifier) | Q(email__iexact=identifier)
         ).first()
 
         # Check user credentials
@@ -128,8 +127,30 @@ def feed(request):
 
     # Count reactions for each post
     reaction_count_query = (
-        Reactions.objects
-        .filter(post_id=OuterRef("pk"))
+        Reactions.objects.filter(post_id=OuterRef("pk"))
+        .order_by()
+        .values("post_id")
+        .annotate(total=Count("*"))
+        .values("total")[:1]
+    )
+    like_count_query = (
+        Reactions.objects.filter(post_id=OuterRef("pk"), reaction_type="Like")
+        .order_by()
+        .values("post_id")
+        .annotate(total=Count("*"))
+        .values("total")[:1]
+    )
+
+    love_count_query = (
+        Reactions.objects.filter(post_id=OuterRef("pk"), reaction_type="Love")
+        .order_by()
+        .values("post_id")
+        .annotate(total=Count("*"))
+        .values("total")[:1]
+    )
+
+    insightful_count_query = (
+        Reactions.objects.filter(post_id=OuterRef("pk"), reaction_type="Insightful")
         .order_by()
         .values("post_id")
         .annotate(total=Count("*"))
@@ -138,8 +159,7 @@ def feed(request):
 
     # Count comments for each post
     comment_count_query = (
-        Comments.objects
-        .filter(post_id=OuterRef("pk"))
+        Comments.objects.filter(post_id=OuterRef("pk"))
         .order_by()
         .values("post_id")
         .annotate(total=Count("*"))
@@ -147,37 +167,48 @@ def feed(request):
     )
 
     # Get the current user's reaction for each post
-    my_reaction_query = (
-        Reactions.objects
-        .filter(
-            post_id=OuterRef("pk"),
-            user_id=current_user.user_id
-        )
-        .values("reaction_type")[:1]
-    )
+    my_reaction_query = Reactions.objects.filter(
+        post_id=OuterRef("pk"), user_id=current_user.user_id
+    ).values("reaction_type")[:1]
 
     posts = (
-        Posts.objects
-        .filter(Q(visibility="Public") | Q(user_id=current_user.user_id))
+        Posts.objects.filter(Q(visibility="Public") | Q(user_id=current_user.user_id))
         .select_related("user", "group")
         .prefetch_related(
             Prefetch(
                 "comments_set",
                 queryset=Comments.objects.select_related("user").order_by("created_at"),
-                to_attr="feed_comments"
+                to_attr="feed_comments",
             )
         )
-        .annotate(
-            reaction_count=Coalesce(
-                Subquery(reaction_count_query, output_field=IntegerField()),
-                Value(0)
-            ),
-            comment_count=Coalesce(
-                Subquery(comment_count_query, output_field=IntegerField()),
-                Value(0)
-            ),
-            my_reaction=Subquery(my_reaction_query)
-        )
+       .annotate(
+    reaction_count=Coalesce(
+        Subquery(reaction_count_query, output_field=IntegerField()),
+        Value(0),
+    ),
+
+    like_count=Coalesce(
+        Subquery(like_count_query, output_field=IntegerField()),
+        Value(0),
+    ),
+
+    love_count=Coalesce(
+        Subquery(love_count_query, output_field=IntegerField()),
+        Value(0),
+    ),
+
+    insightful_count=Coalesce(
+        Subquery(insightful_count_query, output_field=IntegerField()),
+        Value(0),
+    ),
+
+    comment_count=Coalesce(
+        Subquery(comment_count_query, output_field=IntegerField()),
+        Value(0),
+    ),
+
+    my_reaction=Subquery(my_reaction_query),
+)
         .order_by("-created_at")
     )
 
@@ -188,6 +219,7 @@ def feed(request):
 
     return render(request, "accounts/feed.html", context)
 
+
 @login_required
 def create_post(request):
 
@@ -197,11 +229,15 @@ def create_post(request):
         visibility = request.POST.get("visibility", "Public")
 
         if not content:
-            return render(request, "accounts/create_post.html", {
-                "content": content,
-                "visibility": visibility,
-                "error": "Post content cannot be empty."
-            })
+            return render(
+                request,
+                "accounts/create_post.html",
+                {
+                    "content": content,
+                    "visibility": visibility,
+                    "error": "Post content cannot be empty.",
+                },
+            )
 
         if visibility not in ["Public", "Friends Only"]:
             visibility = "Public"
@@ -210,14 +246,83 @@ def create_post(request):
             user_id=request.current_user.user_id,
             content=content,
             visibility=visibility,
-            created_at=timezone.now()
+            created_at=timezone.now(),
         )
 
         messages.success(request, "Your post has been published.")
         return redirect("feed")
 
-    return render(request, "accounts/create_post.html", {
-        "content": "",
-        "visibility": "Public",
-        "error": None
-    })
+    return render(
+        request,
+        "accounts/create_post.html",
+        {"content": "", "visibility": "Public", "error": None},
+    )
+
+
+@login_required
+@require_POST
+def toggle_reaction(request, post_id):
+
+    current_user = request.current_user
+    reaction_type = request.POST.get("reaction_type", "Like")
+
+    allowed_reactions = ["Like", "Love", "Insightful"]
+
+    if reaction_type not in allowed_reactions:
+        return redirect("feed")
+
+    post = Posts.objects.filter(post_id=post_id).first()
+
+    if not post:
+        return redirect("feed")
+
+    existing_reaction = Reactions.objects.filter(
+        user_id=current_user.user_id, post_id=post_id
+    ).first()
+
+    if existing_reaction:
+
+        if existing_reaction.reaction_type == reaction_type:
+            existing_reaction.delete()
+
+        else:
+            existing_reaction.reaction_type = reaction_type
+            existing_reaction.reacted_at = timezone.now()
+
+            existing_reaction.save(update_fields=["reaction_type", "reacted_at"])
+
+    else:
+
+        Reactions.objects.create(
+            user_id=current_user.user_id,
+            post_id=post_id,
+            reaction_type=reaction_type,
+            reacted_at=timezone.now(),
+        )
+
+    return redirect("feed")
+
+
+@login_required
+@require_POST
+def create_comment(request, post_id):
+
+    current_user = request.current_user
+    content = request.POST.get("content", "").strip()
+
+    post = Posts.objects.filter(post_id=post_id).first()
+
+    if not post:
+        return redirect("feed")
+
+    if not content:
+        return redirect("feed")
+
+    Comments.objects.create(
+        post_id=post_id,
+        user_id=current_user.user_id,
+        content=content,
+        created_at=timezone.now(),
+    )
+
+    return redirect("feed")

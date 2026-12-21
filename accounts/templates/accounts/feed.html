@@ -6,6 +6,7 @@
 {% block nav_links %}
     <a href="{% url 'feed' %}">Home</a>
     <a href="#">Profile</a>
+
     <form method="post" action="{% url 'logout' %}" class="logout-form">
         {% csrf_token %}
         <button type="submit" class="nav-logout">Log out</button>
@@ -13,10 +14,14 @@
 {% endblock %}
 
 {% block content %}
+
 <div class="feed-layout">
 
+    <!-- Sidebar -->
     <aside class="feed-sidebar">
+
         <section class="card profile-summary">
+
             <div class="profile-avatar">
                 {% if current_user.photo_path %}
                     <img src="{{ current_user.photo_path }}" alt="{{ current_user.username }}">
@@ -24,7 +29,9 @@
                     {{ current_user.username|first|upper }}
                 {% endif %}
             </div>
+
             <h2>{{ current_user.username }}</h2>
+
             <p class="muted">
                 {% if current_user.bio %}
                     {{ current_user.bio }}
@@ -32,7 +39,9 @@
                     Welcome to your ConnectSphere community.
                 {% endif %}
             </p>
+
             <span class="pill">Member</span>
+
         </section>
 
         <section class="card sidebar-card">
@@ -40,9 +49,13 @@
             <a href="#">Find people</a>
             <a href="#">Explore groups</a>
         </section>
+
     </aside>
 
+
+    <!-- Main Feed -->
     <section class="feed-main">
+
         <div class="feed-heading">
             <div>
                 <h1>Your Feed</h1>
@@ -50,23 +63,34 @@
             </div>
         </div>
 
-       <a href="{% url 'create_post' %}" class="card composer-placeholder composer-link">
-    <div class="composer-avatar">
-        {{ current_user.username|first|upper }}
-    </div>
 
-    <div>
-        <h3>What's on your mind, {{ current_user.username }}?</h3>
-        <p class="muted">Share something with your community...</p>
-    </div>
+        <!-- Create Post -->
+        <a href="{% url 'create_post' %}" class="card composer-placeholder composer-link">
 
-    <span class="composer-plus">+</span>
-</a>
+            <div class="composer-avatar">
+                {{ current_user.username|first|upper }}
+            </div>
 
+            <div>
+                <h3>What's on your mind, {{ current_user.username }}?</h3>
+                <p class="muted">Share something with your community...</p>
+            </div>
+
+            <span class="composer-plus">+</span>
+
+        </a>
+
+
+        <!-- Posts -->
         {% for post in posts %}
+
             <article class="card post-card">
+
+                <!-- Post Header -->
                 <header class="post-header">
+
                     <div class="post-author">
+
                         <div class="post-avatar">
                             {% if post.user.photo_path %}
                                 <img src="{{ post.user.photo_path }}" alt="{{ post.user.username }}">
@@ -74,68 +98,199 @@
                                 {{ post.user.username|first|upper }}
                             {% endif %}
                         </div>
+
                         <div>
                             <h3>{{ post.user.username }}</h3>
-                            <span class="post-date">{{ post.created_at|date:"M d, Y · g:i A" }}</span>
+
+                            <span class="post-date">
+                                {{ post.created_at|date:"M d, Y · g:i A" }}
+                            </span>
                         </div>
+
                     </div>
 
                     {% if post.group %}
                         <span class="pill">{{ post.group.group_name }}</span>
                     {% endif %}
+
                 </header>
 
+
+                <!-- Post Content -->
                 <div class="post-content">
                     {{ post.content|linebreaksbr }}
                 </div>
 
+
+                <!-- Post Image -->
                 {% if post.image_path %}
                     <div class="post-image-wrapper">
                         <img src="{{ post.image_path }}" alt="Post image" class="post-image">
                     </div>
                 {% endif %}
 
+
+                <!-- Post Statistics -->
                 <div class="post-stats">
-                    <span>{{ post.reaction_count }} reactions</span>
-                    <span>{{ post.comment_count }} comments</span>
-                </div>
 
-                <div class="post-actions">
-                    <span class="post-action">
-                        {% if post.my_reaction %}
-                            {{ post.my_reaction }}
-                        {% else %}
-                            Like
+                    <div class="reaction-counts">
+
+                        {% if post.like_count %}
+                            <span>👍 {{ post.like_count }}</span>
                         {% endif %}
-                    </span>
-                    <span class="post-action">Comment</span>
+
+                        {% if post.love_count %}
+                            <span>❤️ {{ post.love_count }}</span>
+                        {% endif %}
+
+                        {% if post.insightful_count %}
+                            <span>💡 {{ post.insightful_count }}</span>
+                        {% endif %}
+
+                    </div>
+
+                    <span>{{ post.comment_count }} comments</span>
+
                 </div>
 
-                {% if post.feed_comments %}
-                    <div class="comments-section">
-                        {% for comment in post.feed_comments %}
-                            <div class="comment">
-                                <div class="comment-avatar">
-                                    {{ comment.user.username|first|upper }}
+
+                <!-- Post Actions -->
+                <div class="post-actions">
+
+                    <!-- Reaction Picker -->
+                    <details class="reaction-picker">
+
+                        <summary class="post-action">
+
+                            {% if post.my_reaction == "Like" %}
+                                👍 Like
+                            {% elif post.my_reaction == "Love" %}
+                                ❤️ Love
+                            {% elif post.my_reaction == "Insightful" %}
+                                💡 Insightful
+                            {% else %}
+                                ♡ Like
+                            {% endif %}
+
+                        </summary>
+
+                        <div class="reaction-options">
+
+                            <form method="post" action="{% url 'toggle_reaction' post.post_id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="reaction_type" value="Like">
+                                <button type="submit">👍 Like</button>
+                            </form>
+
+                            <form method="post" action="{% url 'toggle_reaction' post.post_id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="reaction_type" value="Love">
+                                <button type="submit">❤️ Love</button>
+                            </form>
+
+                            <form method="post" action="{% url 'toggle_reaction' post.post_id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="reaction_type" value="Insightful">
+                                <button type="submit">💡 Insightful</button>
+                            </form>
+
+                        </div>
+
+                    </details>
+
+
+                    <!-- Comments Toggle -->
+                    <details class="comments-toggle">
+
+                        <summary class="post-action">
+                            Comment
+                        </summary>
+
+                        <div class="comments-section">
+
+                            <h4>Comments</h4>
+
+                            {% for comment in post.feed_comments %}
+
+                                <div class="comment">
+
+                                    <div class="comment-avatar">
+                                        {{ comment.user.username|first|upper }}
+                                    </div>
+
+                                    <div class="comment-body">
+
+                                        <strong>{{ comment.user.username }}</strong>
+
+                                        <p>{{ comment.content|linebreaksbr }}</p>
+
+                                        <span class="comment-date">
+                                            {{ comment.created_at|date:"M d, Y · g:i A" }}
+                                        </span>
+
+                                    </div>
+
                                 </div>
-                                <div class="comment-body">
-                                    <strong>{{ comment.user.username }}</strong>
-                                    <p>{{ comment.content|linebreaksbr }}</p>
-                                    <span class="comment-date">{{ comment.created_at|date:"M d, Y · g:i A" }}</span>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
+
+                            {% empty %}
+
+                                <p class="muted no-comments">
+                                    No comments yet. Be the first to comment!
+                                </p>
+
+                            {% endfor %}
+
+
+                            <!-- Add Comment Form -->
+                            <form
+                                method="post"
+                                action="{% url 'create_comment' post.post_id %}"
+                                class="comment-form"
+                            >
+
+                                {% csrf_token %}
+
+                                <input
+                                    type="text"
+                                    name="content"
+                                    placeholder="Write a comment..."
+                                    maxlength="2000"
+                                    required
+                                >
+
+                                <button type="submit">
+                                    Send
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </details>
+
+                </div>
+
             </article>
+
         {% empty %}
+
+            <!-- Empty Feed -->
             <div class="card empty-feed">
+
                 <div class="empty-icon">✦</div>
+
                 <h2>Your feed is quiet for now</h2>
-                <p class="muted">When posts are shared, they will appear here.</p>
+
+                <p class="muted">
+                    When posts are shared, they will appear here.
+                </p>
+
             </div>
+
         {% endfor %}
+
     </section>
 
 </div>
+
 {% endblock %}
