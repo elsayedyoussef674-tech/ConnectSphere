@@ -13,3 +13,111 @@ class Users(models.Model):
     class Meta:
         managed = False
         db_table = "users"
+
+    def __str__(self):
+        return self.username
+
+
+class Groups(models.Model):
+    group_id = models.AutoField(primary_key=True)
+    group_name = models.CharField(max_length=100)
+    description = models.TextField(blank=True, null=True)
+    created_by = models.ForeignKey(
+        Users,
+        on_delete=models.PROTECT,
+        db_column="created_by"
+    )
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "groups"
+
+    def __str__(self):
+        return self.group_name
+
+
+class Posts(models.Model):
+    post_id = models.AutoField(primary_key=True)
+    user = models.ForeignKey(
+        Users,
+        on_delete=models.CASCADE,
+        db_column="user_id"
+    )
+    group = models.ForeignKey(
+        Groups,
+        on_delete=models.CASCADE,
+        db_column="group_id",
+        blank=True,
+        null=True
+    )
+    content = models.TextField()
+    image_path = models.CharField(max_length=255, blank=True, null=True)
+    visibility = models.CharField(
+        max_length=20,
+        choices=[
+            ("Public", "Public"),
+            ("Friends Only", "Friends Only"),
+        ],
+        default="Public"
+    )
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "posts"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Post {self.post_id}"
+
+
+class Comments(models.Model):
+    comment_id = models.AutoField(primary_key=True)
+    post = models.ForeignKey(
+        Posts,
+        on_delete=models.CASCADE,
+        db_column="post_id"
+    )
+    user = models.ForeignKey(
+        Users,
+        on_delete=models.CASCADE,
+        db_column="user_id"
+    )
+    content = models.TextField()
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "comments"
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Comment {self.comment_id}"
+
+
+class Reactions(models.Model):
+    pk = models.CompositePrimaryKey("user", "post")
+    user = models.ForeignKey(
+        Users,
+        on_delete=models.CASCADE,
+        db_column="user_id"
+    )
+    post = models.ForeignKey(
+        Posts,
+        on_delete=models.CASCADE,
+        db_column="post_id"
+    )
+    reaction_type = models.CharField(
+        max_length=10,
+        choices=[
+            ("Like", "Like"),
+            ("Love", "Love"),
+            ("Insightful", "Insightful"),
+        ]
+    )
+    reacted_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "reactions"
