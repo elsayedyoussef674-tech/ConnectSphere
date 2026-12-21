@@ -50,15 +50,18 @@
             </div>
         </div>
 
-        <div class="card composer-placeholder">
-            <div class="composer-avatar">
-                {{ current_user.username|first|upper }}
-            </div>
-            <div>
-                <h3>What's on your mind, {{ current_user.username }}?</h3>
-                <p class="muted">Post creation will be available here soon.</p>
-            </div>
-        </div>
+       <a href="{% url 'create_post' %}" class="card composer-placeholder composer-link">
+    <div class="composer-avatar">
+        {{ current_user.username|first|upper }}
+    </div>
+
+    <div>
+        <h3>What's on your mind, {{ current_user.username }}?</h3>
+        <p class="muted">Share something with your community...</p>
+    </div>
+
+    <span class="composer-plus">+</span>
+</a>
 
         {% for post in posts %}
             <article class="card post-card">
