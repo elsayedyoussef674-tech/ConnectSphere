@@ -107,14 +107,17 @@
                 </div>
 
                 {% if is_own_profile %}
-                    <form method="post" action="{% url 'delete_post' post.post_id %}" class="delete-post-form">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="profile">
-                        <button type="submit" class="delete-post-btn"
-                                onclick="return confirm('Are you sure you want to delete this post?');">
-                            Delete Post
-                        </button>
-                    </form>
+                    <div class="post-owner-actions">
+                        <a href="{% url 'edit_post' post.post_id %}?next=profile" class="edit-post-btn">Edit Post</a>
+                        <form method="post" action="{% url 'delete_post' post.post_id %}" class="delete-post-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="profile">
+                            <button type="submit" class="delete-post-btn"
+                                    onclick="return confirm('Are you sure you want to delete this post?');">
+                                Delete Post
+                            </button>
+                        </form>
+                    </div>
                 {% endif %}
 
                 <p class="post-content">{{ post.content }}</p>
