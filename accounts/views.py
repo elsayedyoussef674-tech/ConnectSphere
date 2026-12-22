@@ -17,12 +17,19 @@ def register(request):
 
     if request.method == "POST":
 
+        full_name = request.POST.get("full_name", "").strip()
         username = request.POST.get("username", "").strip()
         email = request.POST.get("email", "").strip().lower()
         password = request.POST.get("password", "")
         confirm_password = request.POST.get("confirm_password", "")
 
         errors = {}
+
+        # Full Name Validation
+        if not full_name:
+            errors["full_name"] = "Full name is required."
+        elif len(full_name) > 100:
+            errors["full_name"] = "Full name cannot exceed 100 characters."
 
         # Username Validation
         if len(username) <= 5:
@@ -53,11 +60,12 @@ def register(request):
             return render(
                 request,
                 "accounts/register.html",
-                {"errors": errors, "username": username, "email": email},
+                {"errors": errors, "full_name": full_name, "username": username, "email": email},
             )
 
         # Create New User
         Users.objects.create(
+            full_name=full_name,
             username=username,
             email=email,
             password_hash=make_password(password),
@@ -91,7 +99,7 @@ def login(request):
             request.session.flush()
             request.session["user_id"] = user.user_id
 
-            messages.success(request, f"Welcome back, {user.username}!")
+            messages.success(request, f"Welcome back, {user.full_name}.")
 
             return redirect("feed")
 
