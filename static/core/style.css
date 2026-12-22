@@ -1774,3 +1774,33 @@ textarea.form-control {
         width: 100%;
     }
 }
+
+
+/* Profile photo upload */
+.profile-photo-editor {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 22px;
+}
+.profile-photo-editor img,
+.profile-photo-editor .avatar-placeholder {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.profile-photo-editor .avatar-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #d8efee;
+    color: #0b7a75;
+    font-size: 42px;
+    font-weight: 700;
+}
+.edit-profile-card .upload-help {
+    display: block;
+    margin-top: 7px;
+    color: #789095;
+    font-size: 12px;
+}
