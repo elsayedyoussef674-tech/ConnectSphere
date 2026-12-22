@@ -1416,3 +1416,137 @@ textarea.form-control {
     background-color: #0b7a75;
     color: #ffffff;
 }
+
+/* FIND PEOPLE - LIVE SEARCH */
+.find-people-container {
+    width: min(760px, 92%);
+    margin: 45px auto;
+}
+.find-people-heading {
+    margin-bottom: 22px;
+}
+.find-people-heading h1 {
+    color: #0f2a2e;
+    font-size: 30px;
+    margin: 0 0 7px;
+}
+.find-people-heading p {
+    color: #4e6b70;
+    margin: 0;
+}
+.people-search-card {
+    position: relative;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #d3e4e4;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(15, 42, 46, 0.05);
+}
+.people-search-card label {
+    display: block;
+    margin-bottom: 10px;
+    color: #0f2a2e;
+    font-weight: 600;
+}
+.people-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border: 1px solid #d3e4e4;
+    border-radius: 11px;
+    background: #f8fbfb;
+    color: #0b7a75;
+}
+.people-search-box:focus-within {
+    border-color: #0b7a75;
+    box-shadow: 0 0 0 3px rgba(11, 122, 117, 0.10);
+}
+.people-search-box > span {
+    font-size: 25px;
+    line-height: 1;
+}
+.people-search-box input {
+    width: 100%;
+    min-width: 0;
+    padding: 14px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #0f2a2e;
+    font: inherit;
+}
+.people-search-help {
+    margin: 9px 0 0;
+    color: #789095;
+    font-size: 12px;
+}
+.people-search-results {
+    margin-top: 12px;
+}
+.people-suggestion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid #e5eeee;
+    color: #0f2a2e;
+    text-decoration: none;
+    border-radius: 9px;
+    transition: background 0.15s ease;
+}
+.people-suggestion:last-child {
+    border-bottom: 0;
+}
+.people-suggestion:hover,
+.people-suggestion:focus {
+    background: #eef6f6;
+    outline: none;
+}
+.people-suggestion-avatar {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #d8efee;
+    color: #0b7a75;
+    font-weight: 700;
+    font-size: 17px;
+}
+.people-suggestion-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.people-suggestion-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.people-suggestion-details strong {
+    color: #0f2a2e;
+    font-size: 14px;
+}
+.people-suggestion-details small {
+    color: #4e6b70;
+    font-size: 12px;
+}
+.people-search-message {
+    margin: 0;
+    padding: 14px 10px;
+    color: #4e6b70;
+    font-size: 14px;
+}
+@media (max-width: 600px) {
+    .find-people-container {
+        margin: 25px auto;
+    }
+    .people-search-card {
+        padding: 18px;
+    }
+}
