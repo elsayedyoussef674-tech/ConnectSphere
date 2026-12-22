@@ -20,6 +20,19 @@ def register(request):
 
     if request.method == "POST":
 
+        if request.POST.get("delete_photo") == "1":
+            old_photo_path = current_user.photo_path
+            current_user.photo_path = None
+            current_user.save(update_fields=["photo_path"])
+
+            if old_photo_path and old_photo_path.startswith(
+                f"profile_photos/user_{current_user.user_id}/"
+            ):
+                default_storage.delete(old_photo_path)
+
+            messages.success(request, "Profile photo deleted successfully.")
+            return redirect("edit_profile")
+
         full_name = request.POST.get("full_name", "").strip()
         username = request.POST.get("username", "").strip()
         email = request.POST.get("email", "").strip().lower()
@@ -600,7 +613,7 @@ def user_search_suggestions(request):
             "user_id": user.user_id,
             "full_name": user.full_name,
             "username": user.username,
-            "photo_path": user.photo_path or "",
+            "photo_path": user.photo_url,
             "profile_url": f"/profile/{user.user_id}/",
         }
         for user in users
