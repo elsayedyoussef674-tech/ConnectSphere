@@ -182,5 +182,13 @@ class PostImages(models.Model):
         db_table = "post_images"
         ordering = ["image_id"]
 
+    @property
+    def image_url(self):
+        if not self.image_path:
+            return ""
+        if self.image_path.startswith(("http://", "https://")):
+            return self.image_path
+        return default_storage.url(self.image_path)
+
     def __str__(self):
         return f"Image {self.image_id} for Post {self.post_id}"
