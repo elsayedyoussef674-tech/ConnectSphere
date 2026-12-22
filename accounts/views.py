@@ -1026,6 +1026,41 @@ def leave_group(request, group_id):
     return redirect("groups_list")
 
 
+def validate_group_uploads(uploaded_images, current_count=0):
+    if current_count + len(uploaded_images) > 10:
+        return [], "A group post can contain up to 10 images in total."
+
+    valid_images = []
+    for uploaded_image in uploaded_images:
+        if uploaded_image.size > 5 * 1024 * 1024:
+            return [], "Each image must be 5 MB or smaller."
+        try:
+            image = Image.open(uploaded_image)
+            image_format = image.format
+            image.verify()
+            if image_format not in ["JPEG", "PNG", "WEBP"]:
+                return [], "Only JPG, PNG, and WEBP images are supported."
+            extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
+            valid_images.append((uploaded_image, extension))
+            uploaded_image.seek(0)
+        except (UnidentifiedImageError, OSError, ValueError):
+            return [], "One of the selected files is not a valid image."
+    return valid_images, None
+
+
+def save_group_post_images(post, user_id, valid_images):
+    for index, (uploaded_image, extension) in enumerate(valid_images, start=1):
+        saved_path = default_storage.save(
+            f"group_post_images/group_{post.group_id}/user_{user_id}/post_{post.post_id}_{timezone.now().timestamp()}_{index}.{extension}",
+            uploaded_image,
+        )
+        PostImages.objects.create(
+            post_id=post.post_id,
+            image_path=saved_path,
+            uploaded_at=timezone.now(),
+        )
+
+
 @login_required
 @require_POST
 def create_group_post(request, group_id):
@@ -1033,10 +1068,101 @@ def create_group_post(request, group_id):
     if not GroupMembers.objects.filter(group_id=group_id, user_id=request.current_user.user_id).exists():
         messages.error(request, "Join the group before publishing a post.")
         return redirect("groups_list")
+
     content = request.POST.get("content", "").strip()
-    if not content:
-        messages.error(request, "Group posts must contain text.")
-    else:
-        Posts.objects.create(user_id=request.current_user.user_id, group_id=group_id, content=content, visibility="Public", created_at=timezone.now())
-        messages.success(request, "Your group post has been published.")
+    uploaded_images = request.FILES.getlist("images")
+    valid_images, error = validate_group_uploads(uploaded_images)
+
+    if not error and not content and not uploaded_images:
+        error = "Write something or choose at least one image."
+
+    if error:
+        messages.error(request, error)
+        return redirect("group_detail", group_id=group_id)
+
+    post = Posts.objects.create(
+        user_id=request.current_user.user_id,
+        group_id=group_id,
+        content=content,
+        visibility="Public",
+        created_at=timezone.now(),
+    )
+    save_group_post_images(post, request.current_user.user_id, valid_images)
+    messages.success(request, "Your group post has been published.")
+    return redirect("group_detail", group_id=group_id)
+
+
+@login_required
+def edit_group_post(request, group_id, post_id):
+    group = get_object_or_404(Groups, group_id=group_id)
+    post = get_object_or_404(
+        Posts,
+        post_id=post_id,
+        group_id=group_id,
+        user_id=request.current_user.user_id,
+    )
+    if not GroupMembers.objects.filter(group_id=group_id, user_id=request.current_user.user_id).exists():
+        messages.error(request, "You must be a group member to edit this post.")
+        return redirect("groups_list")
+
+    existing_images = list(PostImages.objects.filter(post_id=post_id).order_by("image_id"))
+    error = None
+
+    if request.method == "POST":
+        content = request.POST.get("content", "").strip()
+        delete_ids = set(request.POST.getlist("delete_images"))
+        images_to_delete = [img for img in existing_images if str(img.image_id) in delete_ids]
+        remaining_count = len(existing_images) - len(images_to_delete)
+        uploaded_images = request.FILES.getlist("images")
+        valid_images, error = validate_group_uploads(uploaded_images, remaining_count)
+
+        if not error and not content and remaining_count == 0 and not uploaded_images:
+            error = "A group post must contain text or at least one image."
+
+        if not error:
+            post.content = content
+            post.save(update_fields=["content"])
+
+            for post_image in images_to_delete:
+                image_path = post_image.image_path
+                post_image.delete()
+                if image_path and not image_path.startswith(("http://", "https://")) and default_storage.exists(image_path):
+                    default_storage.delete(image_path)
+
+            save_group_post_images(post, request.current_user.user_id, valid_images)
+            messages.success(request, "Your group post has been updated.")
+            return redirect("group_detail", group_id=group_id)
+
+    return render(request, "accounts/edit_group_post.html", {
+        "current_user": request.current_user,
+        "group": group,
+        "post": post,
+        "existing_images": existing_images,
+        "error": error,
+    })
+
+
+@login_required
+@require_POST
+def delete_group_post(request, group_id, post_id):
+    post = get_object_or_404(
+        Posts,
+        post_id=post_id,
+        group_id=group_id,
+        user_id=request.current_user.user_id,
+    )
+    if not GroupMembers.objects.filter(group_id=group_id, user_id=request.current_user.user_id).exists():
+        messages.error(request, "You must be a group member to delete this post.")
+        return redirect("groups_list")
+
+    image_paths = list(PostImages.objects.filter(post_id=post_id).values_list("image_path", flat=True))
+    if post.image_path:
+        image_paths.append(post.image_path)
+    post.delete()
+
+    for image_path in image_paths:
+        if image_path and not image_path.startswith(("http://", "https://")) and default_storage.exists(image_path):
+            default_storage.delete(image_path)
+
+    messages.success(request, "Your group post has been deleted.")
     return redirect("group_detail", group_id=group_id)
