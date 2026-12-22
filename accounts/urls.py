@@ -11,4 +11,14 @@ urlpatterns = [
     path("post/<int:post_id>/comment/", views.create_comment, name="create_comment"),
     path("profile/<int:user_id>/", views.profile, name="profile"),
     path("profile/edit/", views.edit_profile, name="edit_profile"),
+    path(
+        "friend-request/<int:user_id>/send/",
+        views.send_friend_request,
+        name="send_friend_request",
+    ),
+    path(
+        "friend-request/<int:user_id>/cancel/",
+        views.cancel_friend_request,
+        name="cancel_friend_request",
+    ),
 ]

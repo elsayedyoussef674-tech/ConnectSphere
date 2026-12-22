@@ -39,10 +39,47 @@
             </div>
 
             {% if is_own_profile %}
-               <a href="{% url 'edit_profile' %}" class="edit-profile-btn">
-    Edit Profile
-</a>
-            {% endif %}
+
+    <a href="{% url 'edit_profile' %}" class="edit-profile-btn">
+        Edit Profile
+    </a>
+
+{% else %}
+
+    {% if friendship_status == "None" %}
+
+        <form method="POST"
+              action="{% url 'send_friend_request' profile_user.user_id %}">
+
+            {% csrf_token %}
+
+            <button type="submit" class="edit-profile-btn">
+                Add Friend
+            </button>
+
+        </form>
+
+    {% elif friendship_status == "Sent" %}
+
+        <button class="edit-profile-btn" disabled>
+            Request Sent
+        </button>
+
+    {% elif friendship_status == "Received" %}
+
+        <button class="edit-profile-btn" disabled>
+            Respond to Request
+        </button>
+
+    {% elif friendship_status == "Friends" %}
+
+        <button class="edit-profile-btn" disabled>
+            Friends
+        </button>
+
+    {% endif %}
+
+{% endif %}
 
         </div>
 

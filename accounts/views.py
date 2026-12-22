@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect,get_object_or_404
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
@@ -8,7 +8,7 @@ from django.db.models import Q, Count, OuterRef, Subquery, IntegerField, Value, 
 from django.db.models.functions import Coalesce
 from django.views.decorators.http import require_POST
 
-from .models import Users, Posts, Comments, Reactions
+from .models import Users, Posts, Comments, Reactions, Friendships
 from .decorators import login_required
 
 
@@ -60,7 +60,12 @@ def register(request):
             return render(
                 request,
                 "accounts/register.html",
-                {"errors": errors, "full_name": full_name, "username": username, "email": email},
+                {
+                    "errors": errors,
+                    "full_name": full_name,
+                    "username": username,
+                    "email": email,
+                },
             )
 
         # Create New User
@@ -189,34 +194,29 @@ def feed(request):
                 to_attr="feed_comments",
             )
         )
-       .annotate(
-    reaction_count=Coalesce(
-        Subquery(reaction_count_query, output_field=IntegerField()),
-        Value(0),
-    ),
-
-    like_count=Coalesce(
-        Subquery(like_count_query, output_field=IntegerField()),
-        Value(0),
-    ),
-
-    love_count=Coalesce(
-        Subquery(love_count_query, output_field=IntegerField()),
-        Value(0),
-    ),
-
-    insightful_count=Coalesce(
-        Subquery(insightful_count_query, output_field=IntegerField()),
-        Value(0),
-    ),
-
-    comment_count=Coalesce(
-        Subquery(comment_count_query, output_field=IntegerField()),
-        Value(0),
-    ),
-
-    my_reaction=Subquery(my_reaction_query),
-)
+        .annotate(
+            reaction_count=Coalesce(
+                Subquery(reaction_count_query, output_field=IntegerField()),
+                Value(0),
+            ),
+            like_count=Coalesce(
+                Subquery(like_count_query, output_field=IntegerField()),
+                Value(0),
+            ),
+            love_count=Coalesce(
+                Subquery(love_count_query, output_field=IntegerField()),
+                Value(0),
+            ),
+            insightful_count=Coalesce(
+                Subquery(insightful_count_query, output_field=IntegerField()),
+                Value(0),
+            ),
+            comment_count=Coalesce(
+                Subquery(comment_count_query, output_field=IntegerField()),
+                Value(0),
+            ),
+            my_reaction=Subquery(my_reaction_query),
+        )
         .order_by("-created_at")
     )
 
@@ -335,31 +335,45 @@ def create_comment(request, post_id):
 
     return redirect("feed")
 
+
 # 7) User Profile
 @login_required
 def profile(request, user_id):
 
     current_user = request.current_user
 
-    # Get the requested user
-    profile_user = get_object_or_404(
-        Users,
-        user_id=user_id
-    )
+    profile_user = get_object_or_404(Users, user_id=user_id)
 
-    # Check if the user is viewing their own profile
     is_own_profile = current_user.user_id == profile_user.user_id
 
-    # Get profile user's posts
-    posts = Posts.objects.filter(
-        user_id=profile_user.user_id
-    )
+    posts = Posts.objects.filter(user_id=profile_user.user_id)
 
-    # Visitors can only see public posts
     if not is_own_profile:
         posts = posts.filter(visibility="Public")
 
     posts = posts.order_by("-created_at")
+
+    # Default friendship state
+    friendship_status = "None"
+
+    if not is_own_profile:
+
+        friendship = Friendships.objects.filter(
+            Q(requester_id=current_user.user_id, receiver_id=profile_user.user_id)
+            | Q(requester_id=profile_user.user_id, receiver_id=current_user.user_id),
+            status__in=["Pending", "Accepted"],
+        ).first()
+
+        if friendship:
+
+            if friendship.status == "Accepted":
+                friendship_status = "Friends"
+
+            elif friendship.requester_id == current_user.user_id:
+                friendship_status = "Sent"
+
+            else:
+                friendship_status = "Received"
 
     context = {
         "current_user": current_user,
@@ -367,13 +381,12 @@ def profile(request, user_id):
         "posts": posts,
         "is_own_profile": is_own_profile,
         "post_count": posts.count(),
+        "friendship_status": friendship_status,
     }
 
-    return render(
-        request,
-        "accounts/profile.html",
-        context
-    )
+    return render(request, "accounts/profile.html", context)
+
+
 @login_required
 def edit_profile(request):
 
@@ -395,34 +408,115 @@ def edit_profile(request):
         elif len(username) <= 5:
             error = "Username must be more than 5 characters."
 
-        elif Users.objects.filter(
-            username=username
-        ).exclude(
-            user_id=current_user.user_id
-        ).exists():
+        elif (
+            Users.objects.filter(username=username)
+            .exclude(user_id=current_user.user_id)
+            .exists()
+        ):
             error = "This username is already taken."
 
         else:
             current_user.full_name = full_name
             current_user.username = username
             current_user.bio = bio if bio else None
-            current_user.save(
-                update_fields=["full_name", "username", "bio"]
-            )
+            current_user.save(update_fields=["full_name", "username", "bio"])
 
             messages.success(request, "Profile updated successfully!")
-            return redirect(
-                "profile",
-                user_id=current_user.user_id
-            )
+            return redirect("profile", user_id=current_user.user_id)
 
     context = {
         "current_user": current_user,
         "error": error,
     }
 
-    return render(
-        request,
-        "accounts/edit_profile.html",
-        context
+    return render(request, "accounts/edit_profile.html", context)
+
+
+@login_required
+@require_POST
+def send_friend_request(request, user_id):
+
+    current_user = request.current_user
+
+    # Get the receiver
+    receiver = get_object_or_404(Users, user_id=user_id)
+
+    # Prevent sending request to yourself
+    if current_user.user_id == receiver.user_id:
+        messages.error(request, "You cannot send a friend request to yourself.")
+
+        return redirect("profile", user_id=user_id)
+
+    # Check if an active friendship already exists
+    existing_active = Friendships.objects.filter(
+        Q(requester_id=current_user.user_id, receiver_id=receiver.user_id)
+        | Q(requester_id=receiver.user_id, receiver_id=current_user.user_id),
+        status__in=["Pending", "Accepted"],
+    ).exists()
+
+    if existing_active:
+
+        messages.info(request, "A friend request or friendship already exists.")
+
+        return redirect("profile", user_id=user_id)
+
+    # Check if the same request was declined before
+    previous_request = Friendships.objects.filter(
+        requester_id=current_user.user_id, receiver_id=receiver.user_id
+    ).first()
+
+    if previous_request:
+
+        previous_request.status = "Pending"
+        previous_request.requested_at = timezone.now()
+
+        previous_request.save(update_fields=["status", "requested_at"])
+
+    else:
+
+        # Create a new friend request
+        Friendships.objects.create(
+            requester_id=current_user.user_id,
+            receiver_id=receiver.user_id,
+            status="Pending",
+            requested_at=timezone.now(),
+        )
+
+    messages.success(request, f"Friend request sent to {receiver.full_name}.")
+
+    return redirect("profile", user_id=user_id)
+
+@login_required
+@require_POST
+def cancel_friend_request(request, user_id):
+
+    current_user = request.current_user
+
+    receiver = get_object_or_404(
+        Users,
+        user_id=user_id
     )
+
+    friendship = Friendships.objects.filter(
+        requester_id=current_user.user_id,
+        receiver_id=receiver.user_id,
+        status="Pending"
+    ).first()
+
+    if friendship:
+
+        friendship.delete()
+
+        messages.success(
+            request,
+            f"Friend request to {receiver.username} cancelled."
+        )
+
+    else:
+
+        messages.error(
+            request,
+            "No pending friend request found."
+        )
+
+    return redirect("profile", user_id=user_id)

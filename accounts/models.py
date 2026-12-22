@@ -122,3 +122,39 @@ class Reactions(models.Model):
     class Meta:
         managed = False
         db_table = "reactions"
+
+
+class Friendships(models.Model):
+    pk = models.CompositePrimaryKey("requester", "receiver")
+
+    requester = models.ForeignKey(
+        Users,
+        on_delete=models.CASCADE,
+        db_column="requester_id",
+        related_name="sent_friend_requests"
+    )
+
+    receiver = models.ForeignKey(
+        Users,
+        on_delete=models.CASCADE,
+        db_column="receiver_id",
+        related_name="received_friend_requests"
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=[
+            ("Pending", "Pending"),
+            ("Accepted", "Accepted"),
+            ("Declined", "Declined"),
+        ]
+    )
+
+    requested_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "friendships"
+
+    def __str__(self):
+        return f"{self.requester.username} -> {self.receiver.username} ({self.status})"

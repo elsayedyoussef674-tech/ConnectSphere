@@ -1400,3 +1400,19 @@ textarea.form-control {
     color: #095f5b;
     text-decoration: underline;
 }
+.home-btn {
+    display: inline-block;
+    padding: 10px 22px;
+    margin-bottom: 20px;
+    background-color: #d8efee;
+    color: #0b7a75;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.home-btn:hover {
+    background-color: #0b7a75;
+    color: #ffffff;
+}
