@@ -192,3 +192,15 @@ class PostImages(models.Model):
 
     def __str__(self):
         return f"Image {self.image_id} for Post {self.post_id}"
+
+
+class GroupMembers(models.Model):
+    pk = models.CompositePrimaryKey("group", "user")
+    group = models.ForeignKey(Groups, on_delete=models.CASCADE, db_column="group_id", related_name="memberships")
+    user = models.ForeignKey(Users, on_delete=models.CASCADE, db_column="user_id", related_name="group_memberships")
+    role = models.CharField(max_length=10, choices=[("Admin", "Admin"), ("Member", "Member")], default="Member")
+    joined_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "group_members"
