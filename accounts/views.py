@@ -289,7 +289,11 @@ def delete_post(request, post_id):
             default_storage.delete(image_path)
 
     messages.success(request, "Your post has been deleted.")
-    return redirect(request.POST.get("next", "feed"))
+
+    if request.POST.get("next") == "profile":
+        return redirect("profile", user_id=current_user.user_id)
+
+    return redirect("feed")
 
 
 @login_required
