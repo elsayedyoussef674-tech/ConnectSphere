@@ -28,8 +28,8 @@
             <a href="{% url 'profile' current_user.user_id %}" class="sidebar-profile-link">
 
                 <div class="profile-avatar">
-                    {% if current_user.photo_path %}
-                        <img src="{{ current_user.photo_path }}" alt="{{ current_user.username }}">
+                    {% if current_user.photo_url %}
+                        <img src="{{ current_user.photo_url }}" alt="{{ current_user.username }}">
                     {% else %}
                         {{ current_user.full_name|first|upper }}
                     {% endif %}
@@ -75,7 +75,11 @@
         <a href="{% url 'create_post' %}" class="card composer-placeholder composer-link">
 
             <div class="composer-avatar">
-                {{ current_user.full_name|first|upper }}
+                {% if current_user.photo_url %}
+                    <img src="{{ current_user.photo_url }}" alt="{{ current_user.username }}">
+                {% else %}
+                    {{ current_user.full_name|first|upper }}
+                {% endif %}
             </div>
 
             <div>
@@ -99,8 +103,8 @@
                     <div class="post-author">
 
                         <div class="post-avatar">
-                            {% if post.user.photo_path %}
-                                <img src="{{ post.user.photo_path }}" alt="{{ post.user.username }}">
+                            {% if post.user.photo_url %}
+                                <img src="{{ post.user.photo_url }}" alt="{{ post.user.username }}">
                             {% else %}
                                 {{ post.user.full_name|first|upper }}
                             {% endif %}
@@ -226,7 +230,11 @@
                                 <div class="comment">
 
                                     <div class="comment-avatar">
-                                        {{ comment.user.full_name|first|upper }}
+                                        {% if comment.user.photo_url %}
+                                            <img src="{{ comment.user.photo_url }}" alt="{{ comment.user.username }}">
+                                        {% else %}
+                                            {{ comment.user.full_name|first|upper }}
+                                        {% endif %}
                                     </div>
 
                                     <div class="comment-body">
