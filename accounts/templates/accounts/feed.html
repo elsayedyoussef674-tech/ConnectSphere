@@ -35,7 +35,7 @@
                     {% endif %}
                 </div>
 
-                <h2>{{ current_user.username }}</h2>
+                <h2>{{ current_user.full_name }}</h2>
 
             </a>
 
@@ -79,7 +79,7 @@
             </div>
 
             <div>
-                <h3>What's on your mind, {{ current_user.username }}?</h3>
+                <h3>What's on your mind, {{ current_user.full_name }}?</h3>
                 <p class="muted">Share something with your community...</p>
             </div>
 
@@ -109,7 +109,7 @@
                         <div>
                             <h3>
                                 <a href="{% url 'profile' post.user.user_id %}" class="profile-link">
-                                    {{ post.user.username }}
+                                    {{ post.user.full_name }}
                                 </a>
                             </h3>
 
@@ -233,7 +233,7 @@
 
                                         <strong>
                                             <a href="{% url 'profile' comment.user.user_id %}" class="profile-link">
-                                                {{ comment.user.username }}
+                                                {{ comment.user.full_name }}
                                             </a>
                                         </strong>
 
