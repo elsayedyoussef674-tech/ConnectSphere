@@ -954,10 +954,10 @@ def friends_list(request):
 
 
 def can_view_post(user, post):
-    if post.user_id == user.user_id:
-        return True
     if post.group_id:
         return GroupMembers.objects.filter(group_id=post.group_id, user_id=user.user_id).exists()
+    if post.user_id == user.user_id:
+        return True
     if post.visibility == "Public":
         return True
     return Friendships.objects.filter(
