@@ -3,6 +3,7 @@ from django.db import models
 
 class Users(models.Model):
     user_id = models.AutoField(primary_key=True)
+    full_name = models.CharField(max_length=100)
     username = models.CharField(unique=True, max_length=30)
     email = models.CharField(unique=True, max_length=50)
     password_hash = models.CharField(max_length=255)
