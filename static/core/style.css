@@ -1858,3 +1858,36 @@ textarea.form-control {
     background: #ffe8e8;
     border-color: #d99a9a;
 }
+
+
+/* Post owner actions */
+.post-owner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.post-owner-actions .delete-post-form {
+    margin: 0;
+}
+
+.edit-post-btn {
+    display: inline-block;
+    border: 1px solid #b8d9d7;
+    background: #eff9f8;
+    color: #0b7a75;
+    border-radius: 8px;
+    padding: 7px 13px;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.edit-post-btn:hover {
+    background: #d8efee;
+    border-color: #0b7a75;
+}
