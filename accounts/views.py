@@ -310,34 +310,100 @@ def create_post(request):
 @login_required
 def edit_post(request, post_id):
     current_user = request.current_user
-
     post = get_object_or_404(
         Posts,
         post_id=post_id,
         user_id=current_user.user_id,
     )
+    existing_images = list(
+        PostImages.objects.filter(post_id=post.post_id).order_by("image_id")
+    )
 
     if request.method == "POST":
-        content = request.POST.get("content", "").strip()
+        content_text = request.POST.get("content", "").strip()
         visibility = request.POST.get("visibility", "Public")
+        delete_image_ids = request.POST.getlist("delete_images")
+        remove_legacy_image = request.POST.get("remove_legacy_image") == "1"
+        uploaded_images = request.FILES.getlist("images")
+        error = None
 
-        if not content:
+        images_to_delete = [
+            image for image in existing_images
+            if str(image.image_id) in delete_image_ids
+        ]
+        remaining_image_count = len(existing_images) - len(images_to_delete)
+        legacy_image_remains = bool(post.image_path) and not remove_legacy_image
+
+        if remaining_image_count + int(legacy_image_remains) + len(uploaded_images) > 10:
+            error = "A post can contain up to 10 images in total."
+
+        if not content_text and remaining_image_count == 0 and not legacy_image_remains and not uploaded_images:
+            error = "A post must contain text or at least one image."
+
+        valid_images = []
+        if not error:
+            for uploaded_image in uploaded_images:
+                if uploaded_image.size > 5 * 1024 * 1024:
+                    error = "Each image must be 5 MB or smaller."
+                    break
+                try:
+                    image = Image.open(uploaded_image)
+                    image_format = image.format
+                    image.verify()
+                    if image_format not in ["JPEG", "PNG", "WEBP"]:
+                        error = "Only JPG, PNG, and WEBP images are supported."
+                        break
+                    extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
+                    valid_images.append((uploaded_image, extension))
+                    uploaded_image.seek(0)
+                except (UnidentifiedImageError, OSError, ValueError):
+                    error = "One of the selected files is not a valid image."
+                    break
+
+        if error:
             return render(
                 request,
                 "accounts/edit_post.html",
                 {
                     "current_user": current_user,
                     "post": post,
-                    "error": "Post content cannot be empty.",
+                    "existing_images": existing_images,
+                    "error": error,
                 },
             )
 
         if visibility not in ["Public", "Friends Only"]:
             visibility = "Public"
 
-        post.content = content
+        post.content = content_text
         post.visibility = visibility
-        post.save(update_fields=["content", "visibility"])
+
+        old_legacy_path = post.image_path if remove_legacy_image else None
+        if remove_legacy_image:
+            post.image_path = None
+        post.save(update_fields=["content", "visibility", "image_path"])
+
+        for post_image in images_to_delete:
+            image_path = post_image.image_path
+            post_image.delete()
+            if image_path and not image_path.startswith(("http://", "https://")):
+                if default_storage.exists(image_path):
+                    default_storage.delete(image_path)
+
+        if old_legacy_path and not old_legacy_path.startswith(("http://", "https://")):
+            if default_storage.exists(old_legacy_path):
+                default_storage.delete(old_legacy_path)
+
+        for uploaded_image, extension in valid_images:
+            saved_path = default_storage.save(
+                f"post_images/user_{current_user.user_id}/post_{post.post_id}_{timezone.now().timestamp()}.{extension}",
+                uploaded_image,
+            )
+            PostImages.objects.create(
+                post_id=post.post_id,
+                image_path=saved_path,
+                uploaded_at=timezone.now(),
+            )
 
         messages.success(request, "Your post has been updated.")
 
@@ -352,10 +418,10 @@ def edit_post(request, post_id):
         {
             "current_user": current_user,
             "post": post,
+            "existing_images": existing_images,
             "error": None,
         },
     )
-
 
 @login_required
 @require_POST
