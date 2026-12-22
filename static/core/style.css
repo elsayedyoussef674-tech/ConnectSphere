@@ -1550,3 +1550,227 @@ textarea.form-control {
         padding: 18px;
     }
 }
+
+
+/* ==============================
+   PEOPLE, FRIEND REQUESTS & FRIENDS
+============================== */
+.people-page-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 25px;
+    padding: 7px;
+    background: #ffffff;
+    border: 1px solid #d3e4e4;
+    border-radius: 13px;
+}
+.people-page-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 17px;
+    border-radius: 9px;
+    color: #4e6b70;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+.people-page-tab:hover,
+.people-page-tab.active {
+    background: #d8efee;
+    color: #0b7a75;
+}
+.friends-page-container {
+    width: min(850px, 92%);
+    margin: 40px auto;
+}
+.friends-page-heading {
+    margin-bottom: 24px;
+}
+.friends-page-heading h1 {
+    margin: 0 0 7px;
+    color: #0f2a2e;
+    font-size: 30px;
+}
+.friends-page-heading p {
+    margin: 0;
+    color: #4e6b70;
+}
+.friends-section {
+    margin: 0 0 28px;
+}
+.friends-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.friends-section-heading h2 {
+    margin: 0;
+    color: #0f2a2e;
+    font-size: 20px;
+}
+.friends-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 25px;
+    height: 25px;
+    padding: 0 7px;
+    border-radius: 20px;
+    background: #d8efee;
+    color: #0b7a75;
+    font-size: 12px;
+    font-weight: 700;
+}
+.people-list-card {
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #d3e4e4;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(15, 42, 46, 0.05);
+}
+.person-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 19px;
+    border-bottom: 1px solid #e5eeee;
+}
+.person-row:last-child {
+    border-bottom: 0;
+}
+.person-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+.person-main:hover .person-details strong {
+    color: #0b7a75;
+}
+.person-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #d8efee;
+    color: #0b7a75;
+    font-size: 18px;
+    font-weight: 700;
+}
+.person-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.person-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.person-details strong {
+    color: #0f2a2e;
+    font-size: 14px;
+}
+.person-details small {
+    color: #789095;
+    font-size: 12px;
+}
+.person-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+.person-actions form {
+    margin: 0;
+}
+.person-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 37px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    text-decoration: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+.person-btn.primary {
+    background: #0b7a75;
+    color: #ffffff;
+}
+.person-btn.primary:hover {
+    background: #095f5b;
+}
+.person-btn.secondary {
+    background: #eef6f6;
+    color: #426267;
+    border-color: #d3e4e4;
+}
+.person-btn.secondary:hover {
+    background: #d8efee;
+    color: #0b7a75;
+}
+.people-empty-state {
+    padding: 42px 22px;
+    text-align: center;
+}
+.people-empty-state h3 {
+    margin: 0 0 8px;
+    color: #0f2a2e;
+    font-size: 18px;
+}
+.people-empty-state p {
+    margin: 0 0 15px;
+    color: #4e6b70;
+    font-size: 14px;
+}
+.people-empty-state.compact {
+    padding: 22px;
+}
+.people-empty-state.compact p {
+    margin: 0;
+}
+@media (max-width: 600px) {
+    .friends-page-container {
+        margin: 25px auto;
+    }
+    .people-page-navigation {
+        gap: 5px;
+    }
+    .people-page-tab {
+        flex: 1 1 auto;
+        padding: 10px;
+        font-size: 12px;
+    }
+    .person-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .person-actions {
+        width: 100%;
+    }
+    .person-actions form,
+    .person-actions .person-btn {
+        flex: 1;
+    }
+    .person-actions button {
+        width: 100%;
+    }
+}
