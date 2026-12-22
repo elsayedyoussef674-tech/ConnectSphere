@@ -1,0 +1,81 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}{{ profile_user.username }} | ConnectSphere{% endblock %}
+{% block body_class %}profile-page{% endblock %}
+
+{% block content %}
+
+<div class="profile-container">
+
+    <!-- Profile Header -->
+    <section class="profile-card">
+
+        <div class="profile-avatar">
+            {% if profile_user.photo_path %}
+                <img src="{{ profile_user.photo_path }}" alt="Profile Photo">
+            {% else %}
+                <div class="avatar-placeholder">
+                    {{ profile_user.username|first|upper }}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="profile-info">
+
+            <h1>{{ profile_user.username }}</h1>
+
+            {% if profile_user.bio %}
+                <p class="profile-bio">{{ profile_user.bio }}</p>
+            {% else %}
+                <p class="profile-bio">No bio available yet.</p>
+            {% endif %}
+
+            <div class="profile-stats">
+                <div>
+                    <strong>{{ post_count }}</strong>
+                    <span>Posts</span>
+                </div>
+            </div>
+
+            {% if is_own_profile %}
+               <a href="{% url 'edit_profile' %}" class="edit-profile-btn">
+    Edit Profile
+</a>
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    <!-- Profile Posts -->
+    <section class="profile-posts">
+
+        <h2>Posts</h2>
+
+        {% for post in posts %}
+
+            <article class="profile-post-card">
+
+                <div class="post-header">
+                    <strong>{{ profile_user.username }}</strong>
+                    <span>{{ post.created_at|date:"M d, Y - h:i A" }}</span>
+                </div>
+
+                <p class="post-content">{{ post.content }}</p>
+
+            </article>
+
+        {% empty %}
+
+            <div class="empty-posts">
+                <h3>No posts yet</h3>
+                <p>This user hasn't published any posts.</p>
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+</div>
+
+{% endblock %}

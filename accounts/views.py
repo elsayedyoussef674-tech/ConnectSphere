@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect,get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
@@ -326,3 +326,87 @@ def create_comment(request, post_id):
     )
 
     return redirect("feed")
+
+# 7) User Profile
+@login_required
+def profile(request, user_id):
+
+    current_user = request.current_user
+
+    # Get the requested user
+    profile_user = get_object_or_404(
+        Users,
+        user_id=user_id
+    )
+
+    # Check if the user is viewing their own profile
+    is_own_profile = current_user.user_id == profile_user.user_id
+
+    # Get profile user's posts
+    posts = Posts.objects.filter(
+        user_id=profile_user.user_id
+    )
+
+    # Visitors can only see public posts
+    if not is_own_profile:
+        posts = posts.filter(visibility="Public")
+
+    posts = posts.order_by("-created_at")
+
+    context = {
+        "current_user": current_user,
+        "profile_user": profile_user,
+        "posts": posts,
+        "is_own_profile": is_own_profile,
+        "post_count": posts.count(),
+    }
+
+    return render(
+        request,
+        "accounts/profile.html",
+        context
+    )
+@login_required
+def edit_profile(request):
+
+    current_user = request.current_user
+    error = None
+
+    if request.method == "POST":
+
+        username = request.POST.get("username", "").strip()
+        bio = request.POST.get("bio", "").strip()
+
+        if len(username) <= 5:
+            error = "Username must be more than 5 characters."
+
+        elif Users.objects.filter(
+            username=username
+        ).exclude(
+            user_id=current_user.user_id
+        ).exists():
+            error = "This username is already taken."
+
+        else:
+            current_user.username = username
+            current_user.bio = bio if bio else None
+            current_user.save(
+                update_fields=["username", "bio"]
+            )
+
+            messages.success(request, "Profile updated successfully!")
+            return redirect(
+                "profile",
+                user_id=current_user.user_id
+            )
+
+    context = {
+        "current_user": current_user,
+        "error": error,
+    }
+
+    return render(
+        request,
+        "accounts/edit_profile.html",
+        context
+    )

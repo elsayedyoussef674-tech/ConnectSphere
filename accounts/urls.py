@@ -8,9 +8,7 @@ urlpatterns = [
     path("feed/", views.feed, name="feed"),
     path("create-post/", views.create_post, name="create_post"),
     path("post/<int:post_id>/react/", views.toggle_reaction, name="toggle_reaction"),
-    path(
-    "post/<int:post_id>/comment/",
-    views.create_comment,
-    name="create_comment"
-),
+    path("post/<int:post_id>/comment/", views.create_comment, name="create_comment"),
+    path("profile/<int:user_id>/", views.profile, name="profile"),
+    path("profile/edit/", views.edit_profile, name="edit_profile"),
 ]

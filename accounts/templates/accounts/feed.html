@@ -5,7 +5,10 @@
 
 {% block nav_links %}
     <a href="{% url 'feed' %}">Home</a>
-    <a href="#">Profile</a>
+
+    <a href="{% url 'profile' current_user.user_id %}">
+        Profile
+    </a>
 
     <form method="post" action="{% url 'logout' %}" class="logout-form">
         {% csrf_token %}
@@ -22,15 +25,19 @@
 
         <section class="card profile-summary">
 
-            <div class="profile-avatar">
-                {% if current_user.photo_path %}
-                    <img src="{{ current_user.photo_path }}" alt="{{ current_user.username }}">
-                {% else %}
-                    {{ current_user.username|first|upper }}
-                {% endif %}
-            </div>
+            <a href="{% url 'profile' current_user.user_id %}" class="sidebar-profile-link">
 
-            <h2>{{ current_user.username }}</h2>
+                <div class="profile-avatar">
+                    {% if current_user.photo_path %}
+                        <img src="{{ current_user.photo_path }}" alt="{{ current_user.username }}">
+                    {% else %}
+                        {{ current_user.username|first|upper }}
+                    {% endif %}
+                </div>
+
+                <h2>{{ current_user.username }}</h2>
+
+            </a>
 
             <p class="muted">
                 {% if current_user.bio %}
@@ -100,7 +107,11 @@
                         </div>
 
                         <div>
-                            <h3>{{ post.user.username }}</h3>
+                            <h3>
+                                <a href="{% url 'profile' post.user.user_id %}" class="profile-link">
+                                    {{ post.user.username }}
+                                </a>
+                            </h3>
 
                             <span class="post-date">
                                 {{ post.created_at|date:"M d, Y · g:i A" }}
@@ -220,7 +231,11 @@
 
                                     <div class="comment-body">
 
-                                        <strong>{{ comment.user.username }}</strong>
+                                        <strong>
+                                            <a href="{% url 'profile' comment.user.user_id %}" class="profile-link">
+                                                {{ comment.user.username }}
+                                            </a>
+                                        </strong>
 
                                         <p>{{ comment.content|linebreaksbr }}</p>
 
