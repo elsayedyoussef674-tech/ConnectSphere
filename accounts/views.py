@@ -382,10 +382,17 @@ def edit_profile(request):
 
     if request.method == "POST":
 
+        full_name = request.POST.get("full_name", "").strip()
         username = request.POST.get("username", "").strip()
         bio = request.POST.get("bio", "").strip()
 
-        if len(username) <= 5:
+        if not full_name:
+            error = "Full name is required."
+
+        elif len(full_name) > 100:
+            error = "Full name cannot exceed 100 characters."
+
+        elif len(username) <= 5:
             error = "Username must be more than 5 characters."
 
         elif Users.objects.filter(
@@ -396,10 +403,11 @@ def edit_profile(request):
             error = "This username is already taken."
 
         else:
+            current_user.full_name = full_name
             current_user.username = username
             current_user.bio = bio if bio else None
             current_user.save(
-                update_fields=["username", "bio"]
+                update_fields=["full_name", "username", "bio"]
             )
 
             messages.success(request, "Profile updated successfully!")
