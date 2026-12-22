@@ -7,6 +7,18 @@ urlpatterns = [
     path("logout/", views.logout, name="logout"),
     path("feed/", views.feed, name="feed"),
     path("find-people/", views.find_people, name="find_people"),
+    path("friend-requests/", views.friend_requests, name="friend_requests"),
+    path("friends/", views.friends_list, name="friends_list"),
+    path(
+        "friend-request/<int:user_id>/accept/",
+        views.accept_friend_request,
+        name="accept_friend_request",
+    ),
+    path(
+        "friend-request/<int:user_id>/decline/",
+        views.decline_friend_request,
+        name="decline_friend_request",
+    ),
     path("people/search/", views.user_search_suggestions, name="user_search_suggestions"),
     path("create-post/", views.create_post, name="create_post"),
     path("post/<int:post_id>/react/", views.toggle_reaction, name="toggle_reaction"),
