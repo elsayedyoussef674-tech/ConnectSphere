@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import JsonResponse
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
@@ -520,3 +521,42 @@ def cancel_friend_request(request, user_id):
         )
 
     return redirect("profile", user_id=user_id)
+
+
+# Find People
+@login_required
+def find_people(request):
+    return render(
+        request,
+        "accounts/find_people.html",
+        {"current_user": request.current_user},
+    )
+
+
+@login_required
+def user_search_suggestions(request):
+    query = request.GET.get("q", "").strip()
+
+    if not query:
+        return JsonResponse({"results": []})
+
+    users = (
+        Users.objects.filter(
+            Q(full_name__icontains=query) | Q(username__icontains=query)
+        )
+        .exclude(user_id=request.current_user.user_id)
+        .order_by("full_name", "username")[:10]
+    )
+
+    results = [
+        {
+            "user_id": user.user_id,
+            "full_name": user.full_name,
+            "username": user.username,
+            "photo_path": user.photo_path or "",
+            "profile_url": f"/profile/{user.user_id}/",
+        }
+        for user in users
+    ]
+
+    return JsonResponse({"results": results})
