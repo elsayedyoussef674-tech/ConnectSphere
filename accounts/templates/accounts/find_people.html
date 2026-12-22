@@ -14,6 +14,12 @@
 
 {% block content %}
 <div class="find-people-container">
+    <div class="people-page-navigation">
+        <a class="people-page-tab active" href="{% url 'find_people' %}">Find People</a>
+        <a class="people-page-tab" href="{% url 'friend_requests' %}">Friend Requests</a>
+        <a class="people-page-tab" href="{% url 'friends_list' %}">Show Friends</a>
+    </div>
+
     <div class="find-people-heading">
         <h1>Find People</h1>
         <p>Search for people by their name or username.</p>
