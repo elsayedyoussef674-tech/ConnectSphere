@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
 from PIL import Image, UnidentifiedImageError
 
-from .models import Users, Posts, PostImages, Comments, Reactions, Friendships
+from .models import Users, Posts, PostImages, Comments, Reactions, Friendships, Groups, GroupMembers
 from .decorators import login_required
 
 
@@ -187,8 +187,23 @@ def feed(request):
         post_id=OuterRef("pk"), user_id=current_user.user_id
     ).values("reaction_type")[:1]
 
+    accepted_rows = Friendships.objects.filter(
+        Q(requester_id=current_user.user_id) | Q(receiver_id=current_user.user_id),
+        status="Accepted",
+    ).values_list("requester_id", "receiver_id")
+    friend_ids = set()
+    for requester_id, receiver_id in accepted_rows:
+        friend_ids.add(receiver_id if requester_id == current_user.user_id else requester_id)
+    member_group_ids = GroupMembers.objects.filter(user_id=current_user.user_id).values_list("group_id", flat=True)
+    visible_posts = (
+        Q(group__isnull=True) & (
+            Q(visibility="Public") | Q(user_id=current_user.user_id)
+            | Q(visibility="Friends Only", user_id__in=friend_ids)
+        )
+    ) | Q(group_id__in=member_group_ids)
+
     posts = (
-        Posts.objects.filter(Q(visibility="Public") | Q(user_id=current_user.user_id))
+        Posts.objects.filter(visible_posts)
         .select_related("user", "group")
         .prefetch_related(
             Prefetch(
@@ -469,7 +484,8 @@ def toggle_reaction(request, post_id):
 
     post = Posts.objects.filter(post_id=post_id).first()
 
-    if not post:
+    if not post or not can_view_post(current_user, post):
+        messages.error(request, "You do not have permission to interact with this post.")
         return redirect("feed")
 
     existing_reaction = Reactions.objects.filter(
@@ -508,7 +524,8 @@ def create_comment(request, post_id):
 
     post = Posts.objects.filter(post_id=post_id).first()
 
-    if not post:
+    if not post or not can_view_post(current_user, post):
+        messages.error(request, "You do not have permission to comment on this post.")
         return redirect("feed")
 
     if not content:
@@ -537,7 +554,15 @@ def profile(request, user_id):
     posts = Posts.objects.filter(user_id=profile_user.user_id)
 
     if not is_own_profile:
-        posts = posts.filter(visibility="Public")
+        is_friend = Friendships.objects.filter(
+            Q(requester_id=current_user.user_id, receiver_id=profile_user.user_id)
+            | Q(requester_id=profile_user.user_id, receiver_id=current_user.user_id),
+            status="Accepted",
+        ).exists()
+        posts = posts.filter(
+            Q(group__isnull=True, visibility="Public")
+            | (Q(group__isnull=True, visibility="Friends Only") if is_friend else Q(pk__in=[]))
+        )
 
     posts = posts.prefetch_related(
         Prefetch(
@@ -926,3 +951,92 @@ def friends_list(request):
             "friends": friends,
         },
     )
+
+
+def can_view_post(user, post):
+    if post.user_id == user.user_id:
+        return True
+    if post.group_id:
+        return GroupMembers.objects.filter(group_id=post.group_id, user_id=user.user_id).exists()
+    if post.visibility == "Public":
+        return True
+    return Friendships.objects.filter(
+        Q(requester_id=user.user_id, receiver_id=post.user_id)
+        | Q(requester_id=post.user_id, receiver_id=user.user_id),
+        status="Accepted",
+    ).exists()
+
+
+@login_required
+def groups_list(request):
+    groups = Groups.objects.select_related("created_by").annotate(member_count=Count("memberships")).order_by("-created_at")
+    joined_group_ids = set(GroupMembers.objects.filter(user_id=request.current_user.user_id).values_list("group_id", flat=True))
+    return render(request, "accounts/groups.html", {"current_user": request.current_user, "groups": groups, "joined_group_ids": joined_group_ids})
+
+
+@login_required
+def create_group(request):
+    error = None
+    group_name = ""
+    description = ""
+    if request.method == "POST":
+        group_name = request.POST.get("group_name", "").strip()
+        description = request.POST.get("description", "").strip()
+        if not group_name:
+            error = "Group name is required."
+        elif len(group_name) > 100:
+            error = "Group name cannot exceed 100 characters."
+        else:
+            group = Groups.objects.create(group_name=group_name, description=description or None, created_by_id=request.current_user.user_id, created_at=timezone.now())
+            GroupMembers.objects.create(group_id=group.group_id, user_id=request.current_user.user_id, role="Admin", joined_at=timezone.now())
+            messages.success(request, "Your group has been created.")
+            return redirect("group_detail", group_id=group.group_id)
+    return render(request, "accounts/create_group.html", {"current_user": request.current_user, "error": error, "group_name": group_name, "description": description})
+
+
+@login_required
+def group_detail(request, group_id):
+    group = get_object_or_404(Groups.objects.select_related("created_by"), group_id=group_id)
+    membership = GroupMembers.objects.filter(group_id=group_id, user_id=request.current_user.user_id).first()
+    if not membership:
+        return render(request, "accounts/group_detail.html", {"current_user": request.current_user, "group": group, "membership": None, "error": "Join this group to view its members and posts."})
+    members = GroupMembers.objects.filter(group_id=group_id).select_related("user").order_by("joined_at")
+    posts = Posts.objects.filter(group_id=group_id).select_related("user").prefetch_related(Prefetch("post_images", queryset=PostImages.objects.order_by("image_id"), to_attr="post_images_list")).order_by("-created_at")
+    return render(request, "accounts/group_detail.html", {"current_user": request.current_user, "group": group, "membership": membership, "members": members, "posts": posts, "error": None})
+
+
+@login_required
+@require_POST
+def join_group(request, group_id):
+    get_object_or_404(Groups, group_id=group_id)
+    _, created = GroupMembers.objects.get_or_create(group_id=group_id, user_id=request.current_user.user_id, defaults={"role": "Member", "joined_at": timezone.now()})
+    messages.success(request, "You joined the group." if created else "You are already a member.")
+    return redirect("group_detail", group_id=group_id)
+
+
+@login_required
+@require_POST
+def leave_group(request, group_id):
+    membership = get_object_or_404(GroupMembers, group_id=group_id, user_id=request.current_user.user_id)
+    if membership.role == "Admin" and GroupMembers.objects.filter(group_id=group_id, role="Admin").count() == 1:
+        messages.error(request, "The only group admin cannot leave.")
+        return redirect("group_detail", group_id=group_id)
+    membership.delete()
+    messages.success(request, "You left the group.")
+    return redirect("groups_list")
+
+
+@login_required
+@require_POST
+def create_group_post(request, group_id):
+    get_object_or_404(Groups, group_id=group_id)
+    if not GroupMembers.objects.filter(group_id=group_id, user_id=request.current_user.user_id).exists():
+        messages.error(request, "Join the group before publishing a post.")
+        return redirect("groups_list")
+    content = request.POST.get("content", "").strip()
+    if not content:
+        messages.error(request, "Group posts must contain text.")
+    else:
+        Posts.objects.create(user_id=request.current_user.user_id, group_id=group_id, content=content, visibility="Public", created_at=timezone.now())
+        messages.success(request, "Your group post has been published.")
+    return redirect("group_detail", group_id=group_id)
