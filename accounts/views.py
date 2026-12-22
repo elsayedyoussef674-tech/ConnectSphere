@@ -271,6 +271,56 @@ def create_post(request):
 
 
 @login_required
+def edit_post(request, post_id):
+    current_user = request.current_user
+
+    post = get_object_or_404(
+        Posts,
+        post_id=post_id,
+        user_id=current_user.user_id,
+    )
+
+    if request.method == "POST":
+        content = request.POST.get("content", "").strip()
+        visibility = request.POST.get("visibility", "Public")
+
+        if not content:
+            return render(
+                request,
+                "accounts/edit_post.html",
+                {
+                    "current_user": current_user,
+                    "post": post,
+                    "error": "Post content cannot be empty.",
+                },
+            )
+
+        if visibility not in ["Public", "Friends Only"]:
+            visibility = "Public"
+
+        post.content = content
+        post.visibility = visibility
+        post.save(update_fields=["content", "visibility"])
+
+        messages.success(request, "Your post has been updated.")
+
+        if request.POST.get("next") == "profile":
+            return redirect("profile", user_id=current_user.user_id)
+
+        return redirect("feed")
+
+    return render(
+        request,
+        "accounts/edit_post.html",
+        {
+            "current_user": current_user,
+            "post": post,
+            "error": None,
+        },
+    )
+
+
+@login_required
 @require_POST
 def delete_post(request, post_id):
     current_user = request.current_user
