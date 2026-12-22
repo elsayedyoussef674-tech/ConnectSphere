@@ -1,0 +1,136 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Find People | ConnectSphere{% endblock %}
+{% block body_class %}find-people-page{% endblock %}
+
+{% block nav_links %}
+    <a href="{% url 'feed' %}">Home</a>
+    <a href="{% url 'profile' current_user.user_id %}">Profile</a>
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="nav-logout">Log out</button>
+    </form>
+{% endblock %}
+
+{% block content %}
+<div class="find-people-container">
+    <div class="find-people-heading">
+        <h1>Find People</h1>
+        <p>Search for people by their name or username.</p>
+    </div>
+
+    <div class="people-search-card">
+        <label for="people-search-input">Search people</label>
+        <div class="people-search-box">
+            <span aria-hidden="true">⌕</span>
+            <input
+                id="people-search-input"
+                type="search"
+                placeholder="Start typing a name or username..."
+                autocomplete="off"
+                aria-describedby="people-search-help"
+                aria-controls="people-search-results"
+                aria-expanded="false"
+            >
+        </div>
+        <p id="people-search-help" class="people-search-help">Suggestions will appear as you type.</p>
+        <div id="people-search-results" class="people-search-results" role="listbox" aria-label="People suggestions"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const input = document.getElementById("people-search-input");
+    const resultsBox = document.getElementById("people-search-results");
+    const searchUrl = "{% url 'user_search_suggestions' %}";
+    let debounceTimer = null;
+    let activeController = null;
+
+    function clearResults() {
+        resultsBox.replaceChildren();
+        input.setAttribute("aria-expanded", "false");
+    }
+
+    function showMessage(message) {
+        clearResults();
+        const item = document.createElement("p");
+        item.className = "people-search-message";
+        item.textContent = message;
+        resultsBox.appendChild(item);
+    }
+
+    function renderResults(users) {
+        clearResults();
+        if (!users.length) {
+            showMessage("No users found.");
+            return;
+        }
+
+        users.forEach((user) => {
+            const link = document.createElement("a");
+            link.className = "people-suggestion";
+            link.href = user.profile_url;
+            link.setAttribute("role", "option");
+
+            const avatar = document.createElement("span");
+            avatar.className = "people-suggestion-avatar";
+            if (user.photo_path) {
+                const image = document.createElement("img");
+                image.src = user.photo_path;
+                image.alt = "";
+                avatar.appendChild(image);
+            } else {
+                avatar.textContent = (user.full_name || user.username || "?").charAt(0).toUpperCase();
+            }
+
+            const details = document.createElement("span");
+            details.className = "people-suggestion-details";
+            const name = document.createElement("strong");
+            name.textContent = user.full_name;
+            const username = document.createElement("small");
+            username.textContent = "@" + user.username;
+            details.append(name, username);
+            link.append(avatar, details);
+            resultsBox.appendChild(link);
+        });
+        input.setAttribute("aria-expanded", "true");
+    }
+
+    async function searchPeople(query) {
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+
+        try {
+            const response = await fetch(searchUrl + "?q=" + encodeURIComponent(query), {
+                headers: {"X-Requested-With": "XMLHttpRequest"},
+                signal: activeController.signal
+            });
+            if (!response.ok) throw new Error("Search request failed");
+            const data = await response.json();
+            renderResults(data.results || []);
+        } catch (error) {
+            if (error.name !== "AbortError") showMessage("Something went wrong. Please try again.");
+        }
+    }
+
+    input.addEventListener("input", () => {
+        const query = input.value.trim();
+        clearTimeout(debounceTimer);
+
+        if (!query) {
+            clearResults();
+            return;
+        }
+
+        resultsBox.replaceChildren();
+        const loading = document.createElement("p");
+        loading.className = "people-search-message";
+        loading.textContent = "Searching...";
+        resultsBox.appendChild(loading);
+        debounceTimer = setTimeout(() => searchPeople(query), 220);
+    });
+})();
+</script>
+{% endblock %}
