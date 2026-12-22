@@ -30,6 +30,19 @@
                 {% endif %}
             </div>
 
+            {% if current_user.photo_path %}
+                <button
+                    type="submit"
+                    name="delete_photo"
+                    value="1"
+                    class="delete-profile-photo-btn"
+                    formnovalidate
+                    onclick="return confirm('Are you sure you want to delete your profile photo?');"
+                >
+                    Delete Profile Photo
+                </button>
+            {% endif %}
+
             <div class="form-group">
                 <label for="profile_photo">Profile Photo</label>
                 <input
