@@ -152,7 +152,15 @@
 
 
                 <!-- Post Image -->
-                {% if post.image_path %}
+                {% if post.post_images_list %}
+                    <div class="post-images-grid">
+                        {% for post_image in post.post_images_list %}
+                            <div class="post-image-wrapper">
+                                <img src="{{ post_image.image_path }}" alt="Post image {{ forloop.counter }}" class="post-image">
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% elif post.image_path %}
                     <div class="post-image-wrapper">
                         <img src="{{ post.image_path }}" alt="Post image" class="post-image">
                     </div>
