@@ -1,0 +1,64 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Friends | ConnectSphere{% endblock %}
+{% block body_class %}friends-page{% endblock %}
+
+{% block nav_links %}
+    <a href="{% url 'feed' %}">Home</a>
+    <a href="{% url 'find_people' %}">Find People</a>
+    <a href="{% url 'friend_requests' %}">Friend Requests</a>
+    <a href="{% url 'profile' current_user.user_id %}">Profile</a>
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="nav-logout">Log out</button>
+    </form>
+{% endblock %}
+
+{% block content %}
+<div class="friends-page-container">
+    <div class="people-page-navigation">
+        <a class="people-page-tab" href="{% url 'find_people' %}">Find People</a>
+        <a class="people-page-tab" href="{% url 'friend_requests' %}">Friend Requests</a>
+        <a class="people-page-tab active" href="{% url 'friends_list' %}">Show Friends</a>
+    </div>
+
+    <div class="friends-page-heading">
+        <h1>Friends</h1>
+        <p>People you are connected with on ConnectSphere.</p>
+    </div>
+
+    <section class="friends-section">
+        <div class="friends-section-heading">
+            <h2>All Friends</h2>
+            <span class="friends-count">{{ friends|length }}</span>
+        </div>
+
+        <div class="people-list-card">
+            {% for friend in friends %}
+                <div class="person-row">
+                    <a class="person-main" href="{% url 'profile' friend.user_id %}">
+                        <span class="person-avatar">
+                            {% if friend.photo_path %}
+                                <img src="{{ friend.photo_path }}" alt="">
+                            {% else %}
+                                {{ friend.full_name|first|upper }}
+                            {% endif %}
+                        </span>
+                        <span class="person-details">
+                            <strong>{{ friend.full_name }}</strong>
+                            <small>@{{ friend.username }}</small>
+                        </span>
+                    </a>
+                    <a class="person-btn primary" href="{% url 'profile' friend.user_id %}">View Profile</a>
+                </div>
+            {% empty %}
+                <div class="people-empty-state">
+                    <h3>You don't have any friends yet</h3>
+                    <p>Use Find People to discover users and send friend requests.</p>
+                    <a class="person-btn primary" href="{% url 'find_people' %}">Find People</a>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
