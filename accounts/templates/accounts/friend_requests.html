@@ -1,0 +1,108 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Friend Requests | ConnectSphere{% endblock %}
+{% block body_class %}friends-page{% endblock %}
+
+{% block nav_links %}
+    <a href="{% url 'feed' %}">Home</a>
+    <a href="{% url 'find_people' %}">Find People</a>
+    <a href="{% url 'friends_list' %}">Show Friends</a>
+    <a href="{% url 'profile' current_user.user_id %}">Profile</a>
+    <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button type="submit" class="nav-logout">Log out</button>
+    </form>
+{% endblock %}
+
+{% block content %}
+<div class="friends-page-container">
+    <div class="people-page-navigation">
+        <a class="people-page-tab" href="{% url 'find_people' %}">Find People</a>
+        <a class="people-page-tab active" href="{% url 'friend_requests' %}">Friend Requests</a>
+        <a class="people-page-tab" href="{% url 'friends_list' %}">Show Friends</a>
+    </div>
+
+    <div class="friends-page-heading">
+        <h1>Friend Requests</h1>
+        <p>Review the people who want to connect with you.</p>
+    </div>
+
+    <section class="friends-section">
+        <div class="friends-section-heading">
+            <h2>Received Requests</h2>
+            <span class="friends-count">{{ received_requests|length }}</span>
+        </div>
+
+        <div class="people-list-card">
+            {% for friendship in received_requests %}
+                <div class="person-row">
+                    <a class="person-main" href="{% url 'profile' friendship.requester.user_id %}">
+                        <span class="person-avatar">
+                            {% if friendship.requester.photo_path %}
+                                <img src="{{ friendship.requester.photo_path }}" alt="">
+                            {% else %}
+                                {{ friendship.requester.full_name|first|upper }}
+                            {% endif %}
+                        </span>
+                        <span class="person-details">
+                            <strong>{{ friendship.requester.full_name }}</strong>
+                            <small>@{{ friendship.requester.username }}</small>
+                        </span>
+                    </a>
+
+                    <div class="person-actions">
+                        <form method="post" action="{% url 'accept_friend_request' friendship.requester.user_id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="person-btn primary">Accept</button>
+                        </form>
+                        <form method="post" action="{% url 'decline_friend_request' friendship.requester.user_id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="person-btn secondary">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="people-empty-state">
+                    <h3>No new friend requests</h3>
+                    <p>When someone sends you a friend request, it will appear here.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="friends-section">
+        <div class="friends-section-heading">
+            <h2>Sent Requests</h2>
+            <span class="friends-count">{{ sent_requests|length }}</span>
+        </div>
+
+        <div class="people-list-card">
+            {% for friendship in sent_requests %}
+                <div class="person-row">
+                    <a class="person-main" href="{% url 'profile' friendship.receiver.user_id %}">
+                        <span class="person-avatar">
+                            {% if friendship.receiver.photo_path %}
+                                <img src="{{ friendship.receiver.photo_path }}" alt="">
+                            {% else %}
+                                {{ friendship.receiver.full_name|first|upper }}
+                            {% endif %}
+                        </span>
+                        <span class="person-details">
+                            <strong>{{ friendship.receiver.full_name }}</strong>
+                            <small>@{{ friendship.receiver.username }}</small>
+                        </span>
+                    </a>
+                    <form method="post" action="{% url 'cancel_friend_request' friendship.receiver.user_id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="person-btn secondary">Cancel Request</button>
+                    </form>
+                </div>
+            {% empty %}
+                <div class="people-empty-state compact">
+                    <p>You have no pending sent requests.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
