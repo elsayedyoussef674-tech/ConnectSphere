@@ -14,7 +14,7 @@
 
         <div class="profile-avatar">
             {% if profile_user.photo_path %}
-                <img src="{{ profile_user.photo_path }}" alt="Profile Photo">
+                <img src="{{ profile_photo_url }}" alt="Profile Photo">
             {% else %}
                 <div class="avatar-placeholder">
                     {{ profile_user.full_name|first|upper }}
