@@ -6,85 +6,66 @@
 {% block content %}
 
 <div class="edit-profile-container">
-
     <div class="edit-profile-card">
 
-        <a href="{% url 'feed' %}" class="home-btn">
-            Home
-        </a>
+        <a href="{% url 'feed' %}" class="home-btn">Home</a>
 
         <h1>Edit Profile</h1>
-
-        <p class="edit-profile-subtitle">
-            Update your personal information.
-        </p>
+        <p class="edit-profile-subtitle">Update your personal information and profile photo.</p>
 
         {% if error %}
-            <div class="profile-error">
-                {{ error }}
-            </div>
+            <div class="profile-error">{{ error }}</div>
         {% endif %}
 
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
+
+            <div class="profile-photo-editor">
+                {% if profile_photo_url %}
+                    <img src="{{ profile_photo_url }}" alt="Current profile photo">
+                {% else %}
+                    <div class="avatar-placeholder">
+                        {{ current_user.full_name|first|upper }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="profile_photo">Profile Photo</label>
+                <input
+                    type="file"
+                    id="profile_photo"
+                    name="profile_photo"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                >
+                <small class="upload-help">JPG, PNG, or WEBP. Maximum size: 5 MB.</small>
+            </div>
 
             <div class="form-group">
                 <label for="full_name">Full Name</label>
-
-                <input
-                    type="text"
-                    id="full_name"
-                    name="full_name"
-                    value="{{ current_user.full_name }}"
-                    maxlength="100"
-                    required
-                >
+                <input type="text" id="full_name" name="full_name"
+                       value="{{ current_user.full_name }}" maxlength="100" required>
             </div>
 
             <div class="form-group">
                 <label for="username">Username</label>
-
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    value="{{ current_user.username }}"
-                    maxlength="30"
-                    required
-                >
+                <input type="text" id="username" name="username"
+                       value="{{ current_user.username }}" maxlength="30" required>
             </div>
 
             <div class="form-group">
                 <label for="bio">Bio</label>
-
-                <textarea
-                    id="bio"
-                    name="bio"
-                    rows="5"
-                    maxlength="255"
-                    placeholder="Tell people something about yourself..."
-                >{{ current_user.bio|default_if_none:"" }}</textarea>
+                <textarea id="bio" name="bio" rows="5" maxlength="255"
+                          placeholder="Tell people something about yourself...">{{ current_user.bio|default_if_none:"" }}</textarea>
             </div>
 
             <div class="edit-profile-actions">
-
-                <button type="submit" class="save-profile-btn">
-                    Save Changes
-                </button>
-
-                <a
-                    href="{% url 'profile' current_user.user_id %}"
-                    class="cancel-profile-btn"
-                >
-                    Cancel
-                </a>
-
+                <button type="submit" class="save-profile-btn">Save Changes</button>
+                <a href="{% url 'profile' current_user.user_id %}" class="cancel-profile-btn">Cancel</a>
             </div>
-
         </form>
 
     </div>
-
 </div>
 
 {% endblock %}
