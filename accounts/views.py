@@ -20,19 +20,6 @@ def register(request):
 
     if request.method == "POST":
 
-        if request.POST.get("delete_photo") == "1":
-            old_photo_path = current_user.photo_path
-            current_user.photo_path = None
-            current_user.save(update_fields=["photo_path"])
-
-            if old_photo_path and old_photo_path.startswith(
-                f"profile_photos/user_{current_user.user_id}/"
-            ):
-                default_storage.delete(old_photo_path)
-
-            messages.success(request, "Profile photo deleted successfully.")
-            return redirect("edit_profile")
-
         full_name = request.POST.get("full_name", "").strip()
         username = request.POST.get("username", "").strip()
         email = request.POST.get("email", "").strip().lower()
@@ -285,6 +272,28 @@ def create_post(request):
 
 @login_required
 @require_POST
+def delete_post(request, post_id):
+    current_user = request.current_user
+
+    post = get_object_or_404(
+        Posts,
+        post_id=post_id,
+        user_id=current_user.user_id,
+    )
+
+    image_path = post.image_path
+    post.delete()
+
+    if image_path and not image_path.startswith(("http://", "https://")):
+        if default_storage.exists(image_path):
+            default_storage.delete(image_path)
+
+    messages.success(request, "Your post has been deleted.")
+    return redirect(request.POST.get("next", "feed"))
+
+
+@login_required
+@require_POST
 def toggle_reaction(request, post_id):
 
     current_user = request.current_user
@@ -414,6 +423,24 @@ def edit_profile(request):
     error = None
 
     if request.method == "POST":
+
+        if request.POST.get("delete_photo") == "1":
+            old_photo_path = current_user.photo_path
+
+            if old_photo_path:
+                current_user.photo_path = None
+                current_user.save(update_fields=["photo_path"])
+
+                if old_photo_path.startswith(
+                    f"profile_photos/user_{current_user.user_id}/"
+                ) and default_storage.exists(old_photo_path):
+                    default_storage.delete(old_photo_path)
+
+                messages.success(request, "Profile photo deleted successfully.")
+            else:
+                messages.info(request, "You do not have a profile photo to delete.")
+
+            return redirect("edit_profile")
 
         full_name = request.POST.get("full_name", "").strip()
         username = request.POST.get("username", "").strip()
