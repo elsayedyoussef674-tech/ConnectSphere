@@ -2,29 +2,68 @@
 {% block title %}{{ group.group_name }} | ConnectSphere{% endblock %}
 {% block content %}
 <div class="friends-page-container">
-<a class="home-btn" href="{% url 'groups_list' %}">All Groups</a>
-<div class="friends-page-heading"><h1>{{ group.group_name }}</h1><p>{{ group.description|default:"A ConnectSphere community." }}</p></div>
-{% if error %}
-  <div class="profile-error">{{ error }}</div>
-  <form method="post" action="{% url 'join_group' group.group_id %}">{% csrf_token %}<button class="save-profile-btn" type="submit">Join Group</button></form>
-{% else %}
-  <div class="edit-profile-actions"><span class="pill">{{ members|length }} members</span>
-  <form method="post" action="{% url 'leave_group' group.group_id %}">{% csrf_token %}<button class="cancel-profile-btn" type="submit">Leave Group</button></form></div>
-  <section class="edit-profile-card"><h2>Share with the group</h2>
-    <form method="post" action="{% url 'create_group_post' group.group_id %}">{% csrf_token %}
-      <div class="form-group"><textarea name="content" rows="3" placeholder="Write a group post..." required></textarea></div>
-      <button class="save-profile-btn" type="submit">Publish</button>
-    </form>
-  </section>
-  <section class="people-list-card" style="margin-top:20px"><h2 style="padding:16px">Members</h2>
-    {% for member in members %}<div class="person-row"><span>{{ member.user.full_name }} (@{{ member.user.username }})</span><span class="pill">{{ member.role }}</span></div>{% endfor %}
-  </section>
-  <h2 style="margin-top:28px">Group Posts</h2>
-  {% for post in posts %}
-    <article class="card post-card"><strong>{{ post.user.full_name }}</strong><p class="post-content">{{ post.content|linebreaksbr }}</p>
-    {% if post.post_images_list %}<div class="post-images-grid">{% for image in post.post_images_list %}<img class="post-image" src="{{ image.image_url }}" alt="Group post image">{% endfor %}</div>{% endif %}
-    <small>{{ post.created_at|date:"M d, Y · g:i A" }}</small></article>
-  {% empty %}<div class="empty-posts"><h3>No group posts yet</h3><p>Be the first to share something.</p></div>{% endfor %}
-{% endif %}
+  <a class="home-btn" href="{% url 'groups_list' %}">All Groups</a>
+  <div class="friends-page-heading">
+    <h1>{{ group.group_name }}</h1>
+    <p>{{ group.description|default:"A ConnectSphere community." }}</p>
+  </div>
+  {% if error %}
+    <div class="profile-error">{{ error }}</div>
+    <form method="post" action="{% url 'join_group' group.group_id %}">{% csrf_token %}<button class="save-profile-btn" type="submit">Join Group</button></form>
+  {% else %}
+    <div class="edit-profile-actions">
+      <span class="pill">{{ members|length }} members</span>
+      <form method="post" action="{% url 'leave_group' group.group_id %}">{% csrf_token %}<button class="cancel-profile-btn" type="submit">Leave Group</button></form>
+    </div>
+
+    <details class="group-members-toggle">
+      <summary>Group Members · {{ members|length }}</summary>
+      <section class="people-list-card group-members-list">
+        {% for member in members %}
+          <div class="person-row">
+            <div class="person-details"><strong>{{ member.user.full_name }}</strong><small>@{{ member.user.username }}</small></div>
+            <span class="pill">{{ member.role }}</span>
+          </div>
+        {% empty %}<div class="people-empty-state"><p>No members found.</p></div>{% endfor %}
+      </section>
+    </details>
+
+    <section class="edit-profile-card group-composer">
+      <h2>Share with the group</h2>
+      <form method="post" enctype="multipart/form-data" action="{% url 'create_group_post' group.group_id %}">
+        {% csrf_token %}
+        <div class="form-group"><textarea name="content" rows="3" placeholder="Write a group post..."></textarea></div>
+        <div class="form-group">
+          <label for="group-post-images">Add photos</label>
+          <input class="form-control" type="file" id="group-post-images" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+          <small class="post-edit-help">JPG, PNG or WEBP. Maximum 5 MB each and 10 images per post.</small>
+        </div>
+        <button class="save-profile-btn" type="submit">Publish</button>
+      </form>
+    </section>
+
+    <h2 class="group-posts-heading">Group Posts</h2>
+    {% for post in posts %}
+      <article class="card post-card">
+        <div class="post-header">
+          <div class="post-author"><div><h3>{{ post.user.full_name }}</h3><span class="post-date">{{ post.created_at|date:"M d, Y · g:i A" }}</span></div></div>
+          {% if post.user_id == current_user.user_id %}
+            <div class="post-owner-actions">
+              <a class="edit-post-btn" href="{% url 'edit_group_post' group.group_id post.post_id %}">Edit</a>
+              <form class="delete-post-form" method="post" action="{% url 'delete_group_post' group.group_id post.post_id %}" onsubmit="return confirm('Delete this group post?');">
+                {% csrf_token %}<button class="delete-post-btn" type="submit">Delete</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+        {% if post.content %}<p class="post-content">{{ post.content|linebreaksbr }}</p>{% endif %}
+        {% if post.post_images_list %}
+          <div class="post-images-grid">
+            {% for image in post.post_images_list %}<div class="post-image-wrapper"><img class="post-image" src="{{ image.image_url }}" alt="Group post image"></div>{% endfor %}
+          </div>
+        {% endif %}
+      </article>
+    {% empty %}<div class="empty-posts"><h3>No group posts yet</h3><p>Be the first to share something.</p></div>{% endfor %}
+  {% endif %}
 </div>
 {% endblock %}
