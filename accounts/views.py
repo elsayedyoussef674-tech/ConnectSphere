@@ -509,7 +509,7 @@ def cancel_friend_request(request, user_id):
 
         messages.success(
             request,
-            f"Friend request to {receiver.username} cancelled."
+            f"Friend request to {receiver.full_name} cancelled."
         )
 
     else:
