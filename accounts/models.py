@@ -165,3 +165,22 @@ class Friendships(models.Model):
 
     def __str__(self):
         return f"{self.requester.username} -> {self.receiver.username} ({self.status})"
+
+class PostImages(models.Model):
+    image_id = models.AutoField(primary_key=True)
+    post = models.ForeignKey(
+        Posts,
+        on_delete=models.CASCADE,
+        db_column="post_id",
+        related_name="post_images",
+    )
+    image_path = models.CharField(max_length=255)
+    uploaded_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = "post_images"
+        ordering = ["image_id"]
+
+    def __str__(self):
+        return f"Image {self.image_id} for Post {self.post_id}"
