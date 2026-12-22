@@ -1922,3 +1922,69 @@ textarea.form-control {
         max-height: 300px;
     }
 }
+
+
+/* Edit post image management */
+.post-edit-error {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #f0c7c7;
+    border-radius: 9px;
+    background: #fff2f2;
+    color: #a33b3b;
+    font-size: 14px;
+}
+.post-edit-help {
+    display: block;
+    margin-top: 7px;
+    color: #789095;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.post-edit-empty {
+    margin: 0;
+    color: #789095;
+    font-size: 14px;
+}
+.edit-post-images {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+}
+.edit-post-image-item {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #d3e4e4;
+    border-radius: 11px;
+    background: #f8fbfb;
+}
+.edit-post-image-item > img {
+    display: block;
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+}
+.edit-image-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    color: #a33b3b;
+    font-size: 12px;
+    font-weight: 600;
+}
+.edit-image-checkbox input {
+    width: auto;
+    margin: 0;
+    accent-color: #b42318;
+}
+@media (max-width: 520px) {
+    .edit-post-images {
+        grid-template-columns: 1fr;
+    }
+    .edit-post-image-item > img {
+        height: 210px;
+    }
+}
