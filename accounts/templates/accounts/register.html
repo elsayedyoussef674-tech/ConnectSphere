@@ -20,6 +20,25 @@
     <form method="POST">
       {% csrf_token %}
 
+      <!-- Full Name -->
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input
+          type="text"
+          id="full_name"
+          name="full_name"
+          class="form-control"
+          placeholder="Enter your full name"
+          value="{{ full_name|default:'' }}"
+          maxlength="100"
+          required
+        />
+
+        {% if errors.full_name %}
+        <p class="error">{{ errors.full_name }}</p>
+        {% endif %}
+      </div>
+
       <!-- Username -->
       <div class="form-group">
         <label for="username">Username</label>
