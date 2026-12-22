@@ -31,7 +31,7 @@
                     {% if current_user.photo_path %}
                         <img src="{{ current_user.photo_path }}" alt="{{ current_user.username }}">
                     {% else %}
-                        {{ current_user.username|first|upper }}
+                        {{ current_user.full_name|first|upper }}
                     {% endif %}
                 </div>
 
@@ -75,7 +75,7 @@
         <a href="{% url 'create_post' %}" class="card composer-placeholder composer-link">
 
             <div class="composer-avatar">
-                {{ current_user.username|first|upper }}
+                {{ current_user.full_name|first|upper }}
             </div>
 
             <div>
@@ -102,7 +102,7 @@
                             {% if post.user.photo_path %}
                                 <img src="{{ post.user.photo_path }}" alt="{{ post.user.username }}">
                             {% else %}
-                                {{ post.user.username|first|upper }}
+                                {{ post.user.full_name|first|upper }}
                             {% endif %}
                         </div>
 
@@ -226,7 +226,7 @@
                                 <div class="comment">
 
                                     <div class="comment-avatar">
-                                        {{ comment.user.username|first|upper }}
+                                        {{ comment.user.full_name|first|upper }}
                                     </div>
 
                                     <div class="comment-body">
