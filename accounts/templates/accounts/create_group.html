@@ -1,0 +1,12 @@
+{% extends "accounts/base.html" %}
+{% block title %}Create Group | ConnectSphere{% endblock %}
+{% block content %}
+<div class="edit-profile-container"><section class="edit-profile-card">
+<h1>Create a Group</h1><p class="edit-profile-subtitle">Start a community around a shared interest.</p>
+{% if error %}<div class="profile-error">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="form-group"><label for="group_name">Group name</label><input id="group_name" name="group_name" maxlength="100" value="{{ group_name|default:'' }}" required></div>
+<div class="form-group"><label for="description">Description</label><textarea id="description" name="description" rows="4">{{ description|default:'' }}</textarea></div>
+<div class="edit-profile-actions"><button class="save-profile-btn" type="submit">Create Group</button><a class="cancel-profile-btn" href="{% url 'groups_list' %}">Cancel</a></div>
+</form></section></div>
+{% endblock %}
