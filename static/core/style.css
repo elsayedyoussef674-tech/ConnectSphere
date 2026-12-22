@@ -1804,3 +1804,33 @@ textarea.form-control {
     color: #789095;
     font-size: 12px;
 }
+
+
+/* Profile photo delete action */
+.delete-profile-photo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 18px;
+    padding: 10px 15px;
+    border: 1px solid #efcaca;
+    border-radius: 9px;
+    background: #fff3f3;
+    color: #b42318;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+.delete-profile-photo-btn:hover {
+    background: #ffe3e3;
+    border-color: #e8aaaa;
+}
+.composer-avatar img,
+.comment-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
