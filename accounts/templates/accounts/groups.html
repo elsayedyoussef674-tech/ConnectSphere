@@ -1,0 +1,29 @@
+{% extends "accounts/base.html" %}
+{% block title %}Groups | ConnectSphere{% endblock %}
+{% block content %}
+<div class="friends-page-container">
+  <div class="friends-page-heading"><h1>Explore Groups</h1><p>Find communities and join the conversation.</p></div>
+  <div class="edit-profile-actions">
+    <a class="edit-profile-btn" href="{% url 'create_group' %}">Create Group</a>
+    <a class="home-btn" href="{% url 'feed' %}">Back to Feed</a>
+  </div>
+  <div class="people-list-card">
+    {% for group in groups %}
+      <div class="person-row">
+        <div class="person-details">
+          <strong><a class="profile-link" href="{% url 'group_detail' group.group_id %}">{{ group.group_name }}</a></strong>
+          <small>{{ group.member_count }} members · Created by {{ group.created_by.full_name }}</small>
+          {% if group.description %}<small>{{ group.description }}</small>{% endif %}
+        </div>
+        {% if group.group_id in joined_group_ids %}
+          <a class="person-btn secondary" href="{% url 'group_detail' group.group_id %}">Open Group</a>
+        {% else %}
+          <form method="post" action="{% url 'join_group' group.group_id %}">{% csrf_token %}<button class="person-btn primary" type="submit">Join</button></form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="people-empty-state"><h3>No groups yet</h3><p>Create the first community.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
