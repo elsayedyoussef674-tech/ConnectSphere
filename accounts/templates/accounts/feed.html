@@ -156,7 +156,7 @@
                     <div class="post-images-grid">
                         {% for post_image in post.post_images_list %}
                             <div class="post-image-wrapper">
-                                <img src="{{ post_image.image_path }}" alt="Post image {{ forloop.counter }}" class="post-image">
+                                <img src="{{ post_image.image_url }}" alt="Post image {{ forloop.counter }}" class="post-image">
                             </div>
                         {% endfor %}
                     </div>
