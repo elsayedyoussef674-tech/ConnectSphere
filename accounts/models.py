@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.files.storage import default_storage
 
 
 class Users(models.Model):
@@ -14,6 +15,12 @@ class Users(models.Model):
     class Meta:
         managed = False
         db_table = "users"
+
+    @property
+    def photo_url(self):
+        if not self.photo_path:
+            return ""
+        return default_storage.url(self.photo_path)
 
     def __str__(self):
         return self.username
