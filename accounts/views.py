@@ -560,3 +560,113 @@ def user_search_suggestions(request):
     ]
 
     return JsonResponse({"results": results})
+
+
+
+# Friend Requests
+@login_required
+def friend_requests(request):
+    current_user = request.current_user
+
+    received_requests = (
+        Friendships.objects.filter(
+            receiver_id=current_user.user_id,
+            status="Pending",
+        )
+        .select_related("requester")
+        .order_by("-requested_at")
+    )
+
+    sent_requests = (
+        Friendships.objects.filter(
+            requester_id=current_user.user_id,
+            status="Pending",
+        )
+        .select_related("receiver")
+        .order_by("-requested_at")
+    )
+
+    return render(
+        request,
+        "accounts/friend_requests.html",
+        {
+            "current_user": current_user,
+            "received_requests": received_requests,
+            "sent_requests": sent_requests,
+        },
+    )
+
+
+@login_required
+@require_POST
+def accept_friend_request(request, user_id):
+    current_user = request.current_user
+
+    friendship = Friendships.objects.filter(
+        requester_id=user_id,
+        receiver_id=current_user.user_id,
+        status="Pending",
+    ).first()
+
+    if friendship:
+        friendship.status = "Accepted"
+        friendship.save(update_fields=["status"])
+        messages.success(request, "Friend request accepted.")
+    else:
+        messages.error(request, "This friend request is no longer available.")
+
+    return redirect("friend_requests")
+
+
+@login_required
+@require_POST
+def decline_friend_request(request, user_id):
+    current_user = request.current_user
+
+    friendship = Friendships.objects.filter(
+        requester_id=user_id,
+        receiver_id=current_user.user_id,
+        status="Pending",
+    ).first()
+
+    if friendship:
+        friendship.status = "Declined"
+        friendship.save(update_fields=["status"])
+        messages.success(request, "Friend request declined.")
+    else:
+        messages.error(request, "This friend request is no longer available.")
+
+    return redirect("friend_requests")
+
+
+@login_required
+def friends_list(request):
+    current_user = request.current_user
+
+    friendships = (
+        Friendships.objects.filter(
+            Q(requester_id=current_user.user_id)
+            | Q(receiver_id=current_user.user_id),
+            status="Accepted",
+        )
+        .select_related("requester", "receiver")
+        .order_by("-requested_at")
+    )
+
+    friends = []
+    for friendship in friendships:
+        friend_user = (
+            friendship.receiver
+            if friendship.requester_id == current_user.user_id
+            else friendship.requester
+        )
+        friends.append(friend_user)
+
+    return render(
+        request,
+        "accounts/friends_list.html",
+        {
+            "current_user": current_user,
+            "friends": friends,
+        },
+    )
