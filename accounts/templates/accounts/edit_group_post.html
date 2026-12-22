@@ -1,0 +1,41 @@
+{% extends "accounts/base.html" %}
+{% block title %}Edit Group Post | ConnectSphere{% endblock %}
+{% block content %}
+<div class="edit-profile-container">
+  <section class="edit-profile-card">
+    <a class="home-btn" href="{% url 'group_detail' group.group_id %}">Back to Group</a>
+    <h1>Edit Group Post</h1>
+    <p class="edit-profile-subtitle">Update your post and manage its images.</p>
+    {% if error %}<div class="post-edit-error">{{ error }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="content">Post content</label>
+        <textarea class="form-control" id="content" name="content" rows="5">{{ post.content }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Current images</label>
+        {% if existing_images %}
+          <div class="edit-post-images">
+            {% for image in existing_images %}
+              <label class="edit-post-image-item">
+                <img src="{{ image.image_url }}" alt="Group post image">
+                <span class="edit-image-checkbox"><input type="checkbox" name="delete_images" value="{{ image.image_id }}"> Remove image</span>
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}<p class="post-edit-empty">No images attached.</p>{% endif %}
+      </div>
+      <div class="form-group">
+        <label for="images">Add images</label>
+        <input class="form-control" type="file" id="images" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+        <small class="post-edit-help">JPG, PNG or WEBP. Maximum 5 MB each and 10 images total.</small>
+      </div>
+      <div class="edit-profile-actions">
+        <button class="save-profile-btn" type="submit">Save Changes</button>
+        <a class="cancel-profile-btn" href="{% url 'group_detail' group.group_id %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
