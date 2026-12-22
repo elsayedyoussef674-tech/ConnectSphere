@@ -1988,3 +1988,24 @@ textarea.form-control {
         height: 210px;
     }
 }
+
+
+/* Group post composer and members toggle */
+.group-composer { margin-top: 22px; }
+.group-composer h2 { margin-bottom: 16px; }
+.group-members-toggle { margin: 22px 0; }
+.group-members-toggle > summary {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 11px 17px;
+    border: 1px solid #b8d9d7;
+    border-radius: 9px;
+    background: #eff9f8;
+    color: #0b7a75;
+    font-weight: 700;
+    list-style: none;
+}
+.group-members-toggle > summary::-webkit-details-marker { display: none; }
+.group-members-toggle[open] > summary { margin-bottom: 12px; }
+.group-posts-heading { margin: 28px 0 16px; }
