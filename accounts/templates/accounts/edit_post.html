@@ -4,55 +4,74 @@
 {% block body_class %}create-post-page{% endblock %}
 
 {% block content %}
-
 <div class="create-post-container">
-
     <div class="create-post-header">
         <h1>Edit Post</h1>
-        <p>Update your post and its visibility.</p>
+        <p>Update your text, visibility, and photos.</p>
     </div>
 
-    <form method="POST" class="create-post-form">
+    <form method="POST" enctype="multipart/form-data" class="create-post-form">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.GET.next|default:'feed' }}">
 
+        {% if error %}
+            <div class="post-edit-error">{{ error }}</div>
+        {% endif %}
+
         <div class="form-group">
             <label for="content">Post Content</label>
-            <textarea
-                id="content"
-                name="content"
-                placeholder="Write something..."
-                rows="7"
-                required
-            >{{ post.content }}</textarea>
+            <textarea id="content" name="content" placeholder="Write something..." rows="7">{{ post.content }}</textarea>
+            <small class="post-edit-help">You can publish a photo-only post too.</small>
+        </div>
 
-            {% if error %}
-                <p class="field-error">{{ error }}</p>
+        <div class="form-group">
+            <label>Current Images</label>
+            {% if existing_images or post.image_path %}
+                <div class="edit-post-images">
+                    {% for post_image in existing_images %}
+                        <label class="edit-post-image-item">
+                            <img src="{{ post_image.image_url }}" alt="Current post image {{ forloop.counter }}">
+                            <span class="edit-image-checkbox">
+                                <input type="checkbox" name="delete_images" value="{{ post_image.image_id }}">
+                                Remove this image
+                            </span>
+                        </label>
+                    {% endfor %}
+
+                    {% if post.image_path %}
+                        <label class="edit-post-image-item">
+                            <img src="{% if post.image_path|slice:':4' == 'http' %}{{ post.image_path }}{% else %}/media/{{ post.image_path }}{% endif %}" alt="Legacy post image">
+                            <span class="edit-image-checkbox">
+                                <input type="checkbox" name="remove_legacy_image" value="1">
+                                Remove this image
+                            </span>
+                        </label>
+                    {% endif %}
+                </div>
+                <small class="post-edit-help">Select the images you want to remove. Changes apply when you save.</small>
+            {% else %}
+                <p class="post-edit-empty">This post has no images yet.</p>
             {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="images">Add More Images</label>
+            <input type="file" id="images" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+            <small class="post-edit-help">JPG, PNG, or WEBP. Maximum 5 MB each and 10 images per post.</small>
         </div>
 
         <div class="form-group">
             <label for="visibility">Post Visibility</label>
             <select id="visibility" name="visibility">
-                <option value="Public" {% if post.visibility == "Public" %}selected{% endif %}>
-                    Public
-                </option>
-                <option value="Friends Only" {% if post.visibility == "Friends Only" %}selected{% endif %}>
-                    Friends Only
-                </option>
+                <option value="Public" {% if post.visibility == "Public" %}selected{% endif %}>Public</option>
+                <option value="Friends Only" {% if post.visibility == "Friends Only" %}selected{% endif %}>Friends Only</option>
             </select>
         </div>
 
         <div class="create-post-actions">
-            <a href="{% if request.GET.next == 'profile' %}{% url 'profile' current_user.user_id %}{% else %}{% url 'feed' %}{% endif %}" class="cancel-btn">
-                Cancel
-            </a>
-            <button type="submit" class="publish-btn">
-                Save Changes
-            </button>
+            <a href="{% if request.GET.next == 'profile' %}{% url 'profile' current_user.user_id %}{% else %}{% url 'feed' %}{% endif %}" class="cancel-btn">Cancel</a>
+            <button type="submit" class="publish-btn">Save Changes</button>
         </div>
     </form>
-
 </div>
-
 {% endblock %}
