@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q, Count, OuterRef, Subquery, IntegerField, Value, Prefetch
 from django.db.models.functions import Coalesce
 from django.views.decorators.http import require_POST
+from django.core.files.storage import default_storage
+from PIL import Image, UnidentifiedImageError
 
 from .models import Users, Posts, Comments, Reactions, Friendships
 from .decorators import login_required
@@ -379,6 +381,10 @@ def profile(request, user_id):
     context = {
         "current_user": current_user,
         "profile_user": profile_user,
+        "profile_photo_url": (
+            default_storage.url(profile_user.photo_path)
+            if profile_user.photo_path else None
+        ),
         "posts": posts,
         "is_own_profile": is_own_profile,
         "post_count": posts.count(),
@@ -399,6 +405,7 @@ def edit_profile(request):
         full_name = request.POST.get("full_name", "").strip()
         username = request.POST.get("username", "").strip()
         bio = request.POST.get("bio", "").strip()
+        profile_photo = request.FILES.get("profile_photo")
 
         if not full_name:
             error = "Full name is required."
@@ -416,11 +423,43 @@ def edit_profile(request):
         ):
             error = "This username is already taken."
 
-        else:
+        elif profile_photo and profile_photo.size > 5 * 1024 * 1024:
+            error = "Profile photo must be 5 MB or smaller."
+
+        elif profile_photo:
+            try:
+                image = Image.open(profile_photo)
+                image.verify()
+                if image.format not in ["JPEG", "PNG", "WEBP"]:
+                    error = "Please upload a JPG, PNG, or WEBP image."
+            except (UnidentifiedImageError, OSError, ValueError):
+                error = "The selected file is not a valid image."
+
+        if not error:
             current_user.full_name = full_name
             current_user.username = username
             current_user.bio = bio if bio else None
-            current_user.save(update_fields=["full_name", "username", "bio"])
+
+            update_fields = ["full_name", "username", "bio"]
+
+            if profile_photo:
+                profile_photo.seek(0)
+                old_photo_path = current_user.photo_path
+                extension = profile_photo.name.rsplit(".", 1)[-1].lower()
+                safe_extension = "jpg" if extension == "jpeg" else extension
+                saved_path = default_storage.save(
+                    f"profile_photos/user_{current_user.user_id}/profile.{safe_extension}",
+                    profile_photo,
+                )
+                current_user.photo_path = saved_path
+                update_fields.append("photo_path")
+
+                if old_photo_path and old_photo_path.startswith(
+                    f"profile_photos/user_{current_user.user_id}/"
+                ):
+                    default_storage.delete(old_photo_path)
+
+            current_user.save(update_fields=update_fields)
 
             messages.success(request, "Profile updated successfully!")
             return redirect("profile", user_id=current_user.user_id)
@@ -428,6 +467,10 @@ def edit_profile(request):
     context = {
         "current_user": current_user,
         "error": error,
+        "profile_photo_url": (
+            default_storage.url(current_user.photo_path)
+            if current_user.photo_path else None
+        ),
     }
 
     return render(request, "accounts/edit_profile.html", context)
