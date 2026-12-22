@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
 from PIL import Image, UnidentifiedImageError
 
-from .models import Users, Posts, Comments, Reactions, Friendships
+from .models import Users, Posts, PostImages, Comments, Reactions, Friendships
 from .decorators import login_required
 
 
@@ -195,7 +195,12 @@ def feed(request):
                 "comments_set",
                 queryset=Comments.objects.select_related("user").order_by("created_at"),
                 to_attr="feed_comments",
-            )
+            ),
+            Prefetch(
+                "post_images",
+                queryset=PostImages.objects.order_by("image_id"),
+                to_attr="post_images_list",
+            ),
         )
         .annotate(
             reaction_count=Coalesce(
@@ -233,32 +238,64 @@ def feed(request):
 
 @login_required
 def create_post(request):
-
     if request.method == "POST":
-
         content = request.POST.get("content", "").strip()
         visibility = request.POST.get("visibility", "Public")
+        uploaded_images = request.FILES.getlist("images")
+        error = None
 
-        if not content:
+        if not content and not uploaded_images:
+            error = "Write something or choose at least one image."
+        elif len(uploaded_images) > 10:
+            error = "You can upload up to 10 images per post."
+
+        valid_images = []
+        if not error:
+            for uploaded_image in uploaded_images:
+                if uploaded_image.size > 5 * 1024 * 1024:
+                    error = "Each image must be 5 MB or smaller."
+                    break
+                try:
+                    image = Image.open(uploaded_image)
+                    image_format = image.format
+                    image.verify()
+                    if image_format not in ["JPEG", "PNG", "WEBP"]:
+                        error = "Only JPG, PNG, and WEBP images are supported."
+                        break
+                    extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
+                    valid_images.append((uploaded_image, extension))
+                    uploaded_image.seek(0)
+                except (UnidentifiedImageError, OSError, ValueError):
+                    error = "One of the selected files is not a valid image."
+                    break
+
+        if error:
             return render(
                 request,
                 "accounts/create_post.html",
-                {
-                    "content": content,
-                    "visibility": visibility,
-                    "error": "Post content cannot be empty.",
-                },
+                {"content": content, "visibility": visibility, "error": error},
             )
 
         if visibility not in ["Public", "Friends Only"]:
             visibility = "Public"
 
-        Posts.objects.create(
+        post = Posts.objects.create(
             user_id=request.current_user.user_id,
             content=content,
             visibility=visibility,
             created_at=timezone.now(),
         )
+
+        for index, (uploaded_image, extension) in enumerate(valid_images, start=1):
+            saved_path = default_storage.save(
+                f"post_images/user_{request.current_user.user_id}/post_{post.post_id}_{index}.{extension}",
+                uploaded_image,
+            )
+            PostImages.objects.create(
+                post_id=post.post_id,
+                image_path=saved_path,
+                uploaded_at=timezone.now(),
+            )
 
         messages.success(request, "Your post has been published.")
         return redirect("feed")
@@ -331,12 +368,18 @@ def delete_post(request, post_id):
         user_id=current_user.user_id,
     )
 
-    image_path = post.image_path
+    image_paths = list(
+        PostImages.objects.filter(post_id=post.post_id).values_list("image_path", flat=True)
+    )
+    if post.image_path:
+        image_paths.append(post.image_path)
+
     post.delete()
 
-    if image_path and not image_path.startswith(("http://", "https://")):
-        if default_storage.exists(image_path):
-            default_storage.delete(image_path)
+    for image_path in image_paths:
+        if image_path and not image_path.startswith(("http://", "https://")):
+            if default_storage.exists(image_path):
+                default_storage.delete(image_path)
 
     messages.success(request, "Your post has been deleted.")
 
@@ -430,7 +473,13 @@ def profile(request, user_id):
     if not is_own_profile:
         posts = posts.filter(visibility="Public")
 
-    posts = posts.order_by("-created_at")
+    posts = posts.prefetch_related(
+        Prefetch(
+            "post_images",
+            queryset=PostImages.objects.order_by("image_id"),
+            to_attr="post_images_list",
+        )
+    ).order_by("-created_at")
 
     # Default friendship state
     friendship_status = "None"
