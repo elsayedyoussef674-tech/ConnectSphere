@@ -1,0 +1,30 @@
+{% extends "accounts/base.html" %}
+{% block title %}{{ group.group_name }} | ConnectSphere{% endblock %}
+{% block content %}
+<div class="friends-page-container">
+<a class="home-btn" href="{% url 'groups_list' %}">All Groups</a>
+<div class="friends-page-heading"><h1>{{ group.group_name }}</h1><p>{{ group.description|default:"A ConnectSphere community." }}</p></div>
+{% if error %}
+  <div class="profile-error">{{ error }}</div>
+  <form method="post" action="{% url 'join_group' group.group_id %}">{% csrf_token %}<button class="save-profile-btn" type="submit">Join Group</button></form>
+{% else %}
+  <div class="edit-profile-actions"><span class="pill">{{ members|length }} members</span>
+  <form method="post" action="{% url 'leave_group' group.group_id %}">{% csrf_token %}<button class="cancel-profile-btn" type="submit">Leave Group</button></form></div>
+  <section class="edit-profile-card"><h2>Share with the group</h2>
+    <form method="post" action="{% url 'create_group_post' group.group_id %}">{% csrf_token %}
+      <div class="form-group"><textarea name="content" rows="3" placeholder="Write a group post..." required></textarea></div>
+      <button class="save-profile-btn" type="submit">Publish</button>
+    </form>
+  </section>
+  <section class="people-list-card" style="margin-top:20px"><h2 style="padding:16px">Members</h2>
+    {% for member in members %}<div class="person-row"><span>{{ member.user.full_name }} (@{{ member.user.username }})</span><span class="pill">{{ member.role }}</span></div>{% endfor %}
+  </section>
+  <h2 style="margin-top:28px">Group Posts</h2>
+  {% for post in posts %}
+    <article class="card post-card"><strong>{{ post.user.full_name }}</strong><p class="post-content">{{ post.content|linebreaksbr }}</p>
+    {% if post.post_images_list %}<div class="post-images-grid">{% for image in post.post_images_list %}<img class="post-image" src="{{ image.image_url }}" alt="Group post image">{% endfor %}</div>{% endif %}
+    <small>{{ post.created_at|date:"M d, Y · g:i A" }}</small></article>
+  {% empty %}<div class="empty-posts"><h3>No group posts yet</h3><p>Be the first to share something.</p></div>{% endfor %}
+{% endif %}
+</div>
+{% endblock %}
