@@ -1,0 +1,58 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Edit Post | ConnectSphere{% endblock %}
+{% block body_class %}create-post-page{% endblock %}
+
+{% block content %}
+
+<div class="create-post-container">
+
+    <div class="create-post-header">
+        <h1>Edit Post</h1>
+        <p>Update your post and its visibility.</p>
+    </div>
+
+    <form method="POST" class="create-post-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next|default:'feed' }}">
+
+        <div class="form-group">
+            <label for="content">Post Content</label>
+            <textarea
+                id="content"
+                name="content"
+                placeholder="Write something..."
+                rows="7"
+                required
+            >{{ post.content }}</textarea>
+
+            {% if error %}
+                <p class="field-error">{{ error }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="visibility">Post Visibility</label>
+            <select id="visibility" name="visibility">
+                <option value="Public" {% if post.visibility == "Public" %}selected{% endif %}>
+                    Public
+                </option>
+                <option value="Friends Only" {% if post.visibility == "Friends Only" %}selected{% endif %}>
+                    Friends Only
+                </option>
+            </select>
+        </div>
+
+        <div class="create-post-actions">
+            <a href="{% if request.GET.next == 'profile' %}{% url 'profile' current_user.user_id %}{% else %}{% url 'feed' %}{% endif %}" class="cancel-btn">
+                Cancel
+            </a>
+            <button type="submit" class="publish-btn">
+                Save Changes
+            </button>
+        </div>
+    </form>
+
+</div>
+
+{% endblock %}
