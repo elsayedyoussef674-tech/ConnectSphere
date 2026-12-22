@@ -1,6 +1,6 @@
 {% extends "accounts/base.html" %}
 
-{% block title %}{{ profile_user.username }} | ConnectSphere{% endblock %}
+{% block title %}{{ profile_user.full_name }} | ConnectSphere{% endblock %}
 {% block body_class %}profile-page{% endblock %}
 
 {% block content %}
@@ -15,14 +15,15 @@
                 <img src="{{ profile_user.photo_path }}" alt="Profile Photo">
             {% else %}
                 <div class="avatar-placeholder">
-                    {{ profile_user.username|first|upper }}
+                    {{ profile_user.full_name|first|upper }}
                 </div>
             {% endif %}
         </div>
 
         <div class="profile-info">
 
-            <h1>{{ profile_user.username }}</h1>
+            <h1>{{ profile_user.full_name }}</h1>
+            <p class="profile-username">@{{ profile_user.username }}</p>
 
             {% if profile_user.bio %}
                 <p class="profile-bio">{{ profile_user.bio }}</p>
@@ -57,7 +58,7 @@
             <article class="profile-post-card">
 
                 <div class="post-header">
-                    <strong>{{ profile_user.username }}</strong>
+                    <strong>{{ profile_user.full_name }}</strong>
                     <span>{{ post.created_at|date:"M d, Y - h:i A" }}</span>
                 </div>
 
