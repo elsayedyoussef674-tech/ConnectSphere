@@ -429,8 +429,9 @@ def edit_profile(request):
         elif profile_photo:
             try:
                 image = Image.open(profile_photo)
+                image_format = image.format
                 image.verify()
-                if image.format not in ["JPEG", "PNG", "WEBP"]:
+                if image_format not in ["JPEG", "PNG", "WEBP"]:
                     error = "Please upload a JPG, PNG, or WEBP image."
             except (UnidentifiedImageError, OSError, ValueError):
                 error = "The selected file is not a valid image."
@@ -445,8 +446,11 @@ def edit_profile(request):
             if profile_photo:
                 profile_photo.seek(0)
                 old_photo_path = current_user.photo_path
-                extension = profile_photo.name.rsplit(".", 1)[-1].lower()
-                safe_extension = "jpg" if extension == "jpeg" else extension
+                safe_extension = {
+                    "JPEG": "jpg",
+                    "PNG": "png",
+                    "WEBP": "webp",
+                }[image_format]
                 saved_path = default_storage.save(
                     f"profile_photos/user_{current_user.user_id}/profile.{safe_extension}",
                     profile_photo,
