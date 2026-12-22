@@ -1891,3 +1891,34 @@ textarea.form-control {
     background: #d8efee;
     border-color: #0b7a75;
 }
+
+
+/* Multiple images in posts */
+.post-images-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+    overflow: hidden;
+    border-radius: 12px;
+}
+.post-images-grid .post-image-wrapper {
+    min-width: 0;
+    overflow: hidden;
+    background: #eef6f6;
+}
+.post-images-grid .post-image {
+    display: block;
+    width: 100%;
+    max-height: 360px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+@media (max-width: 520px) {
+    .post-images-grid {
+        grid-template-columns: 1fr;
+    }
+    .post-images-grid .post-image {
+        max-height: 300px;
+    }
+}
