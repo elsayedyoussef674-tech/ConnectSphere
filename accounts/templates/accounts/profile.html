@@ -7,6 +7,8 @@
 
 <div class="profile-container">
 
+    <a href="{% url 'feed' %}" class="home-btn">Home</a>
+
     <!-- Profile Header -->
     <section class="profile-card">
 
@@ -61,9 +63,14 @@
 
     {% elif friendship_status == "Sent" %}
 
-        <button class="edit-profile-btn" disabled>
-            Request Sent
-        </button>
+        <form method="POST"
+              action="{% url 'cancel_friend_request' profile_user.user_id %}">
+            {% csrf_token %}
+
+            <button type="submit" class="edit-profile-btn">
+                Cancel Request
+            </button>
+        </form>
 
     {% elif friendship_status == "Received" %}
 
